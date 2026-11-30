@@ -213,6 +213,28 @@ body.modo-colega .so-criador{display:none !important;}
 .selo-dev{cursor:pointer;margin-left:4px;font-size:.95em;}
 .dev-nome{cursor:pointer;font-weight:600;text-decoration:underline;}
 .dev-linha{font-size:.86rem;margin:3px 0;}
+.pl-ritmo{display:flex;gap:8px;margin-top:4px;}
+.pl-ritmo>div{flex:1;background:var(--accent-soft);border-radius:12px;padding:8px 6px;text-align:center;}
+.pl-ritmo b{display:block;font-size:1.3rem;color:var(--accent);line-height:1.2;}
+.pl-ritmo small{color:var(--muted);font-size:.72rem;}
+.pl-div{margin-top:8px;border-top:1px solid var(--border);padding-top:4px;}
+.pl-div>summary{cursor:pointer;font-weight:700;font-size:.92rem;padding:6px 0;}
+.pl-set{border:1px solid var(--border);border-radius:10px;padding:6px 8px;margin-top:6px;}
+.pl-set.pl-falta{border-color:var(--warn);}
+.pl-set.pl-junto{opacity:.7;}
+.pl-set-topo{display:flex;align-items:center;gap:6px;font-size:.88rem;}
+.pl-set-topo .pill{margin-left:auto;padding:3px 12px;font-size:.9rem;}
+.pl-chips{display:flex;flex-wrap:wrap;gap:5px;margin-top:5px;}
+.pl-chip{border:1px solid var(--border);background:var(--panel);color:var(--text);border-radius:14px;padding:5px 10px;font-size:.8rem;font-family:inherit;cursor:pointer;}
+.pl-chip.pl-dev{border-color:var(--ok);}
+.pl-sem{margin:4px 0 2px;padding:6px 8px;border:1px dashed var(--warn);border-radius:10px;}
+.pl-opcoes{display:flex;flex-wrap:wrap;gap:6px;max-height:55vh;overflow:auto;}
+.pl-opcoes .pill{font-size:.82rem;padding:7px 11px;}
+.pl-opcoes .pill.on{background:var(--accent-soft);border-color:var(--accent);color:var(--accent);}
+.cobrir-card{border:1px solid var(--warn);}
+.pl-campos{display:grid;grid-template-columns:1.5fr 1fr 1fr;gap:6px;margin-top:6px;}
+.pl-campos label{font-size:.72rem;color:var(--muted);margin:0;display:flex;flex-direction:column;gap:3px;min-width:0;}
+.pl-campos input{width:100%;min-width:0;box-sizing:border-box;}
 .cat-nivel{font-size:.74rem;opacity:.85;}
 .abas-nivel{display:flex;flex-wrap:wrap;gap:6px;}
 .abas-nivel button{flex:1 1 30%;border:1px solid var(--border);background:var(--bg);color:var(--text);border-radius:8px;padding:8px 4px;font-size:.82rem;font-weight:600;cursor:pointer;}
@@ -980,7 +1002,7 @@ section#presenca .pill-btns .pill{font-size:.7rem;padding:8px 0;letter-spacing:-
 
   <!-- ================= VIAGEM: QUARTOS ================= -->
   <section id="niveis" class="view">
-    <div class="card"><h2 style="margin-bottom:4px;-webkit-user-select:none;user-select:none" onclick="toqueSecreto()">📊 Produtividade por nível</h2>
+    <div class="card"><h2 style="margin-bottom:4px">📊 Produtividade por nível</h2>
       <details class="ajuda"><summary>ℹ️ Como funciona</summary><p class="hint" style="margin-top:0">A equipe separada em Conferente IV, III, II, I e Freelance, do mais produtivo para o menos. Chamou? ✉️ Convite enviado. A pessoa deu prazo? ⏳ Aguardando resposta. Respondeu? ✅ ou ❌. A aba ✅ Confirmados mostra quanto falta, confere as regras e leva a equipe para a escala. As marcações são só da viagem aberta (barra 🧳 lá em cima).</p></details>
       <div class="acoes"><button class="btn small" type="button" onclick="editarPessoaNivel()">+ Adicionar pessoa</button><button class="btn small secondary" type="button" onclick="abrirListaNivelI()">Lista do Conferente I</button></div>
       <details class="ajuda"><summary>⋯ Mais opções</summary><div class="acoes"><button class="btn small secondary" type="button" onclick="exportarNiveisExcel()">Excel (uma aba por nível)</button><button class="btn small secondary" type="button" onclick="limparStatusNiveis()">Limpar marcações desta viagem</button></div></details>
@@ -1478,7 +1500,7 @@ function mostrarAvisoArquivo(){
    ===================================================================== */
 const GRUPOS = {
   inicio: [['inicio','Início']],
-  viagem: [['viagemres','Resumo'],['niveis','Por nível'],['escala','Escala'],['quartos','Quartos'],['equipe','Equipe']],
+  viagem: [['viagemres','Resumo'],['niveis','Por nível'],['escala','Escala'],['quartos','Quartos'],['plano','Planejamento'],['equipe','Equipe']],
   loja:   [['presenca','Presença'],['setores','Setores'],['historico','Histórico'],['miudezas','✈️ BH Airport']],
   gestao: [['gestao','Gestão'],['quadro','Quadro da equipe'],['modelos','Listas de setores']],
   consulta: [['consulta','Pesquisar'],['listascod','Listas'],['brilho','🛒 Supermercado Brilho']],
@@ -3684,6 +3706,7 @@ function carregarPessoasNaLoja(pessoas, nomeLoja, data, extra){
   loja.assinaturaSalva = null;
   loja.setores = {};
   loja.estimativa = 0;
+  delete loja.divPlano; delete loja.pecasPrev;
   document.getElementById('nomeLoja').value = loja.nome;
   editandoLista = false;
   salvarLoja();
@@ -4364,6 +4387,7 @@ function renderSetores(){
   const modeloAtualObj = modeloPorId(loja.modelo);
   const temRegras = setoresAtuais().some(st=>{ const r = regraDoSetor(modeloAtualObj, st); return r.tags.length || r.nota; });
   let html = modeloAtualObj.avisos ? `<div class="msg warn aviso-lista">⚠ ${esc(modeloAtualObj.avisos).replace(/\n/g,'<br>⚠ ')}</div>` : '';
+  try{ html += htmlCoberturaPlano(disponiveis, est); }catch(e){}
   html += `<div class="card"><div class="hint">${loja.nome?'<b>'+esc(loja.nome)+'</b> · ':''}${disponiveis.length} disponível(is) · ${semSetor.length} ainda sem setor${semSetor.length?': '+semSetor.map(n=>esc(n)+marcaDev(n)).join(', '):''}</div>${avisoDevHtml(disponiveis)}
     <div class="hint" style="margin-top:6px">${comPerfis || temHist
       ? 'Sugestões: em cada setor, quem está sem setor e já contou ali, primeiro quem rende mais e erra menos naquele setor (⚡ ritmo acima da média da equipe ali · ✔ menos erros que a média). Toque em 📊 para ver todo mundo. Só entram se você tocar.'
@@ -4618,6 +4642,7 @@ function aceitarSugestao(si, nome){
   salvarLoja(); renderSetores();
 }
 document.getElementById('listaSetores').addEventListener('click', e=>{
+  const cb = e.target.closest('[data-cobrir]'); if(cb){ cobrirSetorPlano(cb.dataset.cobrir, cb.dataset.nome); return; }
   const r = e.target.closest('[data-rank]'); if(r){ abrirRankingSetor(+r.dataset.rank); return; }
   const b = e.target.closest('.chip-sug'); if(!b) return;
   aceitarSugestao(+b.dataset.si, b.dataset.nome);
@@ -5412,108 +5437,476 @@ function renderCoordsAgora(){
 }
 let coordsCarregando = false;
 /* =====================================================================
-   VIAGEM › PLANEJAMENTO (escondido): peças previstas de cada loja da viagem × ritmo da equipe confirmada
-   → quanto tempo leva e se a loja tende a sair cedo ou tarde. Só aparece depois de liga/desliga com código:
-   5 toques seguidos no título "Produtividade por nível". Fica só nos aparelhos do criador (vai junto da escala).
+   VIAGEM › PLANEJAMENTO — só no app do criador (a Viagem inteira já é só dele). Desde 29/11 a aba fica sempre visível
+   (antes era escondida com código). Previsão de peças/término continua SÓ aqui: não aparece em nenhuma outra tela.
+   · Lojas da viagem: "📋 Colar lojas" (1- PADRE CAFÉ 207 - 08/12) · peças previstas vêm depois, do supervisor.
+   · Ritmo: média das últimas 5 lojas de cada confirmado no cliente da viagem (2+ lojas), senão nas drogarias.
+   · Previsto × real: quando o robô recebe a loja (nº + data), mostra os dois; o ritmo real da própria viagem passa a
+     valer para as lojas seguintes (mesma equipe, mesmo cliente).
+   · Divisão da equipe por loja (lista de setores do cliente, com prioridade P1/P2/P3): ✨ Sugerir (mesmas regras da
+     aba Setores), 📋 Copiar da anterior, tocar no nome para trocar, 🖼 imagem para o grupo (só nomes e setores),
+     📲 Levar para a Loja (Presença + Setores; falta mostra o setor descoberto e quem pode cobrir).
+   · Conferentes I: rodízio de setor a cada loja, ao lado de alguém forte, e a evolução deles loja a loja.
    ===================================================================== */
-const PLANO_KEY = 'central_planoViagem_v1', PLANO_ON = 'central_ui_pv';
+const PLANO_KEY = 'central_planoViagem_v1';
 let plano = lsGet(PLANO_KEY, null) || {lojas:[], saida:'04:00', padrao:600, padraoEst:200};
-const planoLigado = () => { try{ return localStorage.getItem(PLANO_ON) === '1'; }catch(e){ return false; } };
-// código guardado só como conta (não fica escrito no app)
-const codigoOk = c => { let h = 7; String(c).split('').forEach(ch=>{ h = (h * 31 + ch.charCodeAt(0)) % 1000003; }); return h === 2062; };
-function aplicarPlanoViagem(){
-  const base = GRUPOS.viagem.filter(v=>v[0] !== 'plano');
-  GRUPOS.viagem = planoLigado() && souCriador() ? [...base, ['plano', 'Planejamento']] : base;
-  if(!planoLigado() && ui.view === 'plano') abrirView('niveis');
-  else if(grupoDaView(ui.view) === 'viagem' && document.querySelector('#barra button[data-grupo="viagem"].active')) abrirView(ui.view);
-}
-let toquesPlano = 0, toquesPlanoT = 0;
-function toqueSecreto(){
-  const agora = Date.now(); toquesPlano = agora - toquesPlanoT < 700 ? toquesPlano + 1 : 1; toquesPlanoT = agora;
-  if(toquesPlano < 5) return;
-  toquesPlano = 0;
-  if(!souCriador()) return;
-  const box = abrirFolha('Código', `<input type="password" id="cdPlano" class="full" inputmode="numeric" autocomplete="off">`, 'OK', b=>{
-    if(!codigoOk(b.querySelector('#cdPlano').value)) return 'Código errado.';
-    const on = !planoLigado();
-    try{ localStorage.setItem(PLANO_ON, on ? '1' : '0'); }catch(e){}
-    aplicarPlanoViagem();
-    if(on) abrirView('plano');
-  });
-  setTimeout(()=>{ const i = box.querySelector('#cdPlano'); if(i) i.focus(); }, 50);
-}
+const planoLigado = () => souCriador();
+function aplicarPlanoViagem(){}   // antes ligava/desligava a aba escondida; agora ela está sempre na Viagem do criador
 function salvarPlano(){ lsSet(PLANO_KEY, plano); marcarAlterado('escala'); }
-// equipe da viagem: confirmados de Por nível; se ainda não tiver, a Nova escala (sem os recusados)
-function equipePlano(){
-  let ps = confirmadosNiveis().map(p=>({nome:p.nome, estag:p.nv === 'ES'}));
-  let fonte = 'confirmados em Por nível';
-  if(!ps.length && ultimaEscala){
-    const todos = [...ultimaEscala.selecionados, ...ultimaEscala.freelancers], temConf = todos.some(p=>p.status === 'Confirmado');
-    ps = todos.filter(p=>temConf ? p.status === 'Confirmado' : p.status !== 'Recusado').map(p=>({nome:p.nome, estag:p.nivel === 'ES'}));
-    fonte = temConf ? 'confirmados da Nova escala' : 'Nova escala (sem respostas ainda)';
-  }
-  const linhas = ps.map(p=>{ const ind = indicadoresDe(p.nome); const ih = ind.ih || 0;
-    return {nome:p.nome, estag:p.estag, ih: ih || (p.estag ? +plano.padraoEst || 200 : +plano.padrao || 600), proprio: !!ih}; });
-  return {linhas, fonte, soma: linhas.reduce((t,x)=>t + x.ih, 0)};
-}
 const minHora = h => { const v = horaValida(h || ''); return v ? hhmmParaMin(v) : null; };
 const horaDeMin = m => String(Math.floor(((m % 1440) + 1440) % 1440 / 60)).padStart(2,'0') + ':' + String(Math.round(((m % 1440) + 1440) % 1440 % 60)).padStart(2,'0');
 const durTxt = m => Math.floor(m / 60) + 'h' + String(Math.round(m % 60)).padStart(2,'0');
-function calculoPlano(l, eq){
+// "08/12" → "08/12/2026" (virada de ano: janeiro visto em dezembro é do ano seguinte, e o contrário)
+function dataPlanoCompleta(dm){
+  const m = String(dm || '').match(/(\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))?/); if(!m) return '';
+  const hoje = new Date(), mes = +m[2], agora = hoje.getMonth() + 1;
+  let y = m[3] ? (m[3].length === 2 ? 2000 + +m[3] : +m[3]) : hoje.getFullYear();
+  if(!m[3]){ if(mes < agora - 6) y++; else if(mes > agora + 6) y--; }
+  return m[1].padStart(2,'0') + '/' + m[2].padStart(2,'0') + '/' + y;
+}
+const clientePlano = () => { const c = (dadosViagem(viagemAtiva()).cliente || '').trim(); return c ? clienteDe(c, '') : ''; };
+const nomeLojaPlano = l => { const c = (dadosViagem(viagemAtiva()).cliente || '').trim().toUpperCase(); return [c, l.nome].filter(Boolean).join(' - '); };
+
+/* ---- ritmo de cada pessoa: últimas 5 lojas no cliente da viagem (com 2 ou mais), senão últimas 5 em drogarias ---- */
+let ritmoPlanoCache = null, ritmoPlanoChave = '';
+function seriesRitmoPlano(cli){
+  try{ mapaIndicadores(); }catch(e){}   // deixa os nomes do robô iguais aos do cadastro
+  const chave = [robo.atualizadoEm, robo.pessoas.length, robo.lojas.length, cli].join('|');
+  if(ritmoPlanoCache && ritmoPlanoChave === chave) return ritmoPlanoCache;
+  const porId = new Map(robo.lojas.map(l=>[l.id, l])), drog = idsDoSeg('DROGARIA'), out = {cli:{}, drog:{}};
+  robo.pessoas.forEach(p=>{
+    if(!p.ih || !drog.has(p.id) || papelNaLoja(p.id, p.nome)) return;
+    const l = porId.get(p.id); if(!l) return;
+    const k = normalizarNome(p.nome), x = {d:dataParaChave(l.data), ih:p.ih};
+    (out.drog[k] = out.drog[k] || []).push(x);
+    if(cli && clienteDe(l.cliente, l.loja) === cli) (out.cli[k] = out.cli[k] || []).push(x);
+  });
+  ritmoPlanoCache = out; ritmoPlanoChave = chave; return out;
+}
+const mediaUltimas = (xs, n) => { const u = (xs || []).slice().sort((a,b)=>a.d - b.d).slice(-n); return u.length ? {ih:Math.round(u.reduce((t,x)=>t + x.ih, 0) / u.length), n:u.length} : null; };
+function ritmoPessoaPlano(nome, estag, cli){
+  const s = seriesRitmoPlano(cli), k = normalizarNome(nome);
+  const achar = obj => { if(obj[k]) return obj[k]; const alt = Object.keys(obj).find(x=>mesmoNomeFlex(x, nome)); return alt ? obj[alt] : null; };
+  const c = cli ? mediaUltimas(achar(s.cli), 5) : null;
+  if(c && c.n >= 2) return {ih:c.ih, fonte:'cli', nLojas:c.n};
+  const d = mediaUltimas(achar(s.drog), 5);
+  if(d) return {ih:d.ih, fonte:'drog', nLojas:d.n};
+  return {ih: estag ? +plano.padraoEst || 200 : +plano.padrao || 600, fonte:'padrao', nLojas:0};
+}
+// equipe da viagem: confirmados de Por nível; se ainda não tiver, a Nova escala (sem os recusados). Coordenador fica fora.
+function equipePlano(){
+  const cli = clientePlano();
+  let ps = confirmadosNiveis().map(p=>({nome:p.nome, nv:p.nv, estag:p.nv === 'ES'}));
+  let fonte = 'confirmados em Por nível';
+  if(!ps.length && ultimaEscala){
+    const todos = [...ultimaEscala.selecionados.map(p=>({p, nv:p.nivel || ''})), ...ultimaEscala.freelancers.map(p=>({p, nv:'FL'}))];
+    const temConf = todos.some(x=>x.p.status === 'Confirmado');
+    ps = todos.filter(x=>temConf ? x.p.status === 'Confirmado' : x.p.status !== 'Recusado').map(x=>({nome:x.p.nome, nv:x.nv, estag:x.nv === 'ES'}));
+    fonte = temConf ? 'confirmados da Nova escala' : 'Nova escala (sem respostas ainda)';
+  }
+  const linhas = ps.map(p=>Object.assign({}, p, ritmoPessoaPlano(p.nome, p.estag, cli)));
+  const soma = linhas.reduce((t,x)=>t + x.ih, 0);
+  return {linhas, fonte, soma, media: linhas.length ? Math.round(soma / linhas.length) : 0, cli};
+}
+
+/* ---- previsto × real (robô) ---- */
+function lojaRoboDoPlano(l){
+  if(!l || !l.num || !l.data) return null;
+  const dia = diaDe(dataPlanoCompleta(l.data)); if(dia === null) return null;
+  const cs = robo.lojas.filter(r=>+r.num === +l.num && r.pecas && diaDe(r.data) !== null && Math.abs(diaDe(r.data) - dia) <= 1);
+  return cs.sort((a,b)=>Math.abs(diaDe(a.data) - dia) - Math.abs(diaDe(b.data) - dia))[0] || null;
+}
+function realDaLojaPlano(l){
+  const r = lojaRoboDoPlano(l); if(!r) return null;
+  const eq = equipeLojaRobo(r), ini = minHora(r.inicio), fim = minHora(r.fim);
+  let dur = ini !== null && fim !== null ? fim - ini : null; if(dur !== null && dur <= 0) dur += 1440;
+  return {r, pecas:r.pecas, pecasEq:eq.pecas, ih:eq.ih, horasPessoas:eq.horasPessoas, pessoas:eq.pessoas, dur, liq: r.horas > 0 ? Math.round(r.horas * 60) : null, inicio:r.inicio, fim:r.fim};
+}
+function realPessoaNaLoja(r, nome){
+  const ps = robo.pessoas.filter(p=>p.id === r.id && (normalizarNome(p.nome) === normalizarNome(nome) || mesmoNomeFlex(p.nome, nome)));
+  if(!ps.length) return null;
+  const pecas = ps.reduce((t,p)=>t + (Number(p.pecas) || 0), 0), horas = ps.reduce((t,p)=>t + (Number(p.horas) || 0), 0);
+  return {pecas, ih: horas > 0 ? Math.round(pecas / horas) : (ps[0].ih || 0)};
+}
+// rv = ritmo real da própria viagem (por pessoa), quando já tem loja contada
+function calculoPlano(l, eq, rv){
   const n = +l.pessoas > 0 ? +l.pessoas : eq.linhas.length;
-  const soma = +l.pessoas > 0 && eq.linhas.length ? eq.soma / eq.linhas.length * n : eq.soma;
-  if(!(l.pecas > 0) || !soma) return null;
-  const min = Math.round(l.pecas / soma * 60);
+  const soma = rv && rv.ih ? rv.ih * n : (+l.pessoas > 0 && eq.linhas.length ? eq.soma / eq.linhas.length * n : eq.soma);
+  if(!(l.pecas > 0) || !soma || !n) return null;
+  const min = Math.round(l.pecas / soma * 60), porPessoa = Math.round(soma / n);
   const ini = minHora(l.inicio || '22:00'), saida = minHora(plano.saida || '04:00');
-  if(ini === null) return {min, n};
+  if(ini === null) return {min, n, porPessoa};
   const fim = ini + min;
   let limite = saida; while(limite <= ini) limite += 1440;
   const folga = limite - fim;   // + sobrou tempo · − passou
   const st = folga >= 30 ? {ic:'🟢', rot:'sai cedo', cls:'ok'} : folga >= 0 ? {ic:'🟡', rot:'no limite', cls:'warn'} : {ic:'🔴', rot:'sai tarde', cls:'danger'};
   // quantas pessoas para terminar no horário de saída
-  const media = soma / n, precisa = limite > ini ? Math.ceil(l.pecas / (media * (limite - ini) / 60)) : null;
-  return {min, n, fim: horaDeMin(fim), folga, st, precisa};
+  const precisa = limite > ini ? Math.ceil(l.pecas / (porPessoa * (limite - ini) / 60)) : null;
+  return {min, n, fim: horaDeMin(fim), folga, st, precisa, porPessoa};
+}
+
+/* ---- divisão da equipe por loja ---- */
+function modeloDoPlano(){
+  const t = ' ' + normalizarNome(dadosViagem(viagemAtiva()).cliente || '') + ' ';
+  const prop = todosModelos().find(m=>!m.base && m.chave && String(m.chave).split(/[,;]/).map(normalizarNome).filter(x=>x.length >= 3).some(c=>t.includes(c)));
+  return prop || modeloPorId('drogaria');
+}
+function setoresOrdenadosPlano(m){ return m.setores.map((st, k)=>({st, k, n: regraDoSetor(m, st).nivel || 9})).sort((a,b)=>a.n - b.n || a.k - b.k).map(x=>x.st); }
+function divDe(l){ if(!l.div || typeof l.div !== 'object' || Array.isArray(l.div)) l.div = {}; return l.div; }
+function setorNaDiv(div, nome){ return Object.keys(div).find(st=>(div[st] || []).includes(nome)) || ''; }
+const deJunto = (m, st) => { const r = regraDoSetor(m, st); if(!r.junto) return ''; return m.setores.find(x=>x === r.junto) || m.setores.find(x=>mesmoSetor(x, r.junto)) || ''; };
+// só quem está na equipe + os setores "mesma pessoa do…" (Balcão = quem conta o Cartelado)
+function divisaoCompleta(l, m, eq){
+  const time = new Set(eq.linhas.map(x=>x.nome)), out = {};
+  Object.entries(divDe(l)).forEach(([st, ns])=>{ if(regraDoSetor(m, st).junto) return; const v = (ns || []).filter(n=>time.has(n)); if(v.length) out[st] = v; });
+  m.setores.forEach(st=>{ const de = deJunto(m, st); if(de && out[de]) out[st] = out[de].slice(); });
+  return out;
+}
+function comLojaTemp(tmp, fn){ const antes = loja; loja = tmp; try{ return fn(); } finally { loja = antes; } }
+// Conferente I: a cada loja um setor diferente, sempre com alguém forte junto (troca com o mais fraco de lá)
+const SETORES_DESENV = ['Medicamento A-Z', 'Bomboniere', 'Genérico', 'Geladeira', 'OTC', 'Frente de caixa', 'Dermo-cosméticos'];
+function rodizioConfI(i, eq, m){
+  const l = plano.lojas[i], div = divDe(l);
+  const confI = eq.linhas.filter(x=>x.nv === 'I').map(x=>x.nome); if(!confI.length) return [];
+  const ih = n => (eq.linhas.find(x=>x.nome === n) || {}).ih || 0;
+  const sts = SETORES_DESENV.map(s=>m.setores.find(x=>mesmoSetor(x, s))).filter((x, k, a)=>x && a.indexOf(x) === k && !regraDoSetor(m, x).junto);
+  if(!sts.length) return [];
+  const tirar = (st, n) => { div[st] = (div[st] || []).filter(x=>x !== n); if(!div[st].length) delete div[st]; };
+  const por = (st, n) => { (div[st] = div[st] || []).push(n); };
+  // 1) tira os Conferentes I dos setores (o lugar de cada um vira uma vaga)
+  const antes = {}, vagas = [];
+  confI.forEach(n=>{ const st = setorNaDiv(div, n); antes[n] = st; if(st){ tirar(st, n); vagas.push(st); } });
+  const fortes = st => (div[st] || []).filter(n=>!confI.includes(n));
+  const escolhidos = new Set(), trocas = [];
+  // 2) cada um vai para o setor de desenvolvimento onde esteve menos vezes nesta viagem, com alguém forte junto
+  confI.forEach((nome, ci)=>{
+    const usados = plano.lojas.slice(0, i).map(x=>setorNaDiv(divDe(x), nome)).filter(Boolean);
+    const vezes = st => usados.filter(u=>mesmoSetor(u, st)).length;
+    const giro = st => (sts.indexOf(st) - (i + ci) % sts.length + sts.length) % sts.length;
+    const cands = sts.filter(st=>!escolhidos.has(st) && fortes(st).length >= 1 && (vagas.includes(st) || fortes(st).length >= 2))
+      .sort((a,b)=>vezes(a) - vezes(b) || (st=>st === antes[nome] ? 0 : vagas.includes(st) ? 1 : 2)(a) - (st=>st === antes[nome] ? 0 : vagas.includes(st) ? 1 : 2)(b) || giro(a) - giro(b));
+    const alvo = cands[0] || (antes[nome] && !escolhidos.has(antes[nome]) ? antes[nome] : '') || antes[nome];
+    if(!alvo) return;
+    escolhidos.add(alvo); por(alvo, nome);
+    const k = vagas.indexOf(alvo); if(k >= 0) vagas.splice(k, 1);
+    else if(vagas.length && fortes(alvo).length >= 2){
+      // o setor ganhou uma pessoa: o mais fraco de lá vai para a vaga que sobrou
+      const sai = fortes(alvo).sort((a,b)=>ih(a) - ih(b))[0]; tirar(alvo, sai); por(vagas.shift(), sai);
+    }
+    if(alvo !== antes[nome]) trocas.push(nomeCurto(nome) + ' → ' + alvo);
+  });
+  return trocas;
+}
+async function sugerirDivisaoPlano(i){
+  const l = plano.lojas[i]; if(!l) return;
+  const eq = equipePlano(); if(!eq.linhas.length){ toast('Marque os confirmados em Por nível primeiro.'); return; }
+  try{ const pr = atualizarPerfis(); if(pr) await pr; }catch(e){}
+  const m = modeloDoPlano(), div = divDe(l), time = new Set(eq.linhas.map(x=>x.nome));
+  Object.keys(div).forEach(st=>{ div[st] = (div[st] || []).filter(n=>time.has(n)); if(!div[st].length || regraDoSetor(m, st).junto) delete div[st]; });
+  const tmp = {nome:nomeLojaPlano(l), data:dataPlanoCompleta(l.data), codigo:l.num || '', inicio:l.inicio || '', modelo:m.id, modeloManual:true, pecasPrev:+l.pecas || 0,
+    pessoas:eq.linhas.map(x=>Object.assign({nome:x.nome, coordenador:false, presenca:'presente'}, x.estag ? {estagiario:true} : {})), setores:{}};
+  Object.entries(div).forEach(([st, ns])=>{ tmp.setores[st] = ns.map(n=>({tipo:'lista', nome:n})); });
+  let res = null;
+  try{ res = comLojaTemp(tmp, ()=>montarDistribuicao()); }catch(e){ res = null; }
+  let n = 0;
+  if(res && res.plano) Object.entries(res.plano).forEach(([st, as])=>{
+    if(regraDoSetor(m, st).junto) return;
+    (as || []).forEach(a=>{ if(!a || !a.nome || a.junto || !time.has(a.nome) || setorNaDiv(div, a.nome)) return; (div[st] = div[st] || []).push(a.nome); n++; });
+  });
+  const trocas = rodizioConfI(i, eq, m);
+  salvarPlano(); plAberto[i] = true; renderPlano();
+  const sobra = eq.linhas.filter(x=>!setorNaDiv(div, x.nome)).length;
+  toast(`${n ? n + ' pessoa(s) colocada(s)' : 'Ninguém novo para colocar'}${trocas.length ? ' · rodízio 🌱 ' + trocas.join(', ') : ''}${sobra ? ` · ${sobra} sem setor` : ''}. Toque no nome para trocar.`, 6000);
+}
+function copiarDivisaoAnterior(i){
+  const l = plano.lojas[i]; if(!l) return;
+  const eq = equipePlano(), m = modeloDoPlano(), time = new Set(eq.linhas.map(x=>x.nome));
+  let j = i - 1; while(j >= 0 && !Object.values(divDe(plano.lojas[j])).some(ns=>(ns || []).length)) j--;
+  if(j < 0){ toast('Nenhuma loja antes desta tem divisão.'); return; }
+  const ant = plano.lojas[j]; l.div = {};
+  Object.entries(divDe(ant)).forEach(([st, ns])=>{ const v = (ns || []).filter(n=>time.has(n)); if(v.length) l.div[st] = v.slice(); });
+  const trocas = rodizioConfI(i, eq, m);
+  salvarPlano(); plAberto[i] = true; renderPlano();
+  toast(`Copiado de ${ant.nome || 'loja ' + (j + 1)}${trocas.length ? ' · rodízio 🌱 ' + trocas.join(', ') : ''}.`, 6000);
+}
+function moverNaDivisao(i, nome, setor){
+  const l = plano.lojas[i]; if(!l) return;
+  const div = divDe(l);
+  Object.keys(div).forEach(st=>{ div[st] = (div[st] || []).filter(n=>n !== nome); if(!div[st].length) delete div[st]; });
+  if(setor) (div[setor] = div[setor] || []).push(nome);
+  salvarPlano(); renderPlano();
+}
+function escolherSetorPlano(i, nome){
+  const l = plano.lojas[i]; if(!l) return;
+  const m = modeloDoPlano(), atual = setorNaDiv(divDe(l), nome);
+  const sts = setoresOrdenadosPlano(m).filter(st=>!regraDoSetor(m, st).junto);
+  const box = abrirFolha(esc(nomeProprio(nome)), `<p class="hint" style="margin-top:0">${atual ? 'Está em <b>' + esc(atual) + '</b>. ' : ''}Toque no setor:</p>
+    <div class="pl-opcoes">${sts.map(st=>{ const r = regraDoSetor(m, st), q = (divDe(l)[st] || []).length;
+      return `<button type="button" class="pill${st === atual ? ' on' : ''}" data-pl-mover="${esc(st)}">${r.nivel ? 'P' + r.nivel + ' · ' : ''}${esc(st)}${q ? ' (' + q + ')' : ''}</button>`; }).join('')}
+      ${atual ? '<button type="button" class="pill remover" data-pl-mover="">Tirar do setor</button>' : ''}</div>`, 'Fechar', ()=>{});
+  box.addEventListener('click', ev=>{ const x = ev.target.closest('[data-pl-mover]'); if(!x) return; box.remove(); moverNaDivisao(i, nome, x.dataset.plMover); });
+}
+function escolherPessoaPlano(i, setor){
+  const l = plano.lojas[i]; if(!l) return;
+  const eq = equipePlano(), div = divDe(l);
+  const ps = eq.linhas.map(x=>({nome:x.nome, onde:setorNaDiv(div, x.nome), dev:x.nv === 'I'})).filter(x=>x.onde !== setor)
+    .sort((a,b)=>(a.onde ? 1 : 0) - (b.onde ? 1 : 0) || a.nome.localeCompare(b.nome, 'pt-BR'));
+  if(!ps.length){ toast('Todo mundo da equipe já está neste setor.'); return; }
+  const box = abrirFolha('Quem vai para ' + esc(setor) + '?', `<div class="pl-opcoes">${ps.map(x=>`<button type="button" class="pill" data-pl-quem="${esc(x.nome)}">${x.dev ? '🌱 ' : ''}${esc(nomeCurto(x.nome))}${x.onde ? ' <small>(' + esc(x.onde) + ')</small>' : ''}</button>`).join('')}</div>
+    <p class="hint">Sem setor primeiro. Quem já tem setor sai de lá.</p>`, 'Fechar', ()=>{});
+  box.addEventListener('click', ev=>{ const x = ev.target.closest('[data-pl-quem]'); if(!x) return; box.remove(); moverNaDivisao(i, x.dataset.plQuem, setor); });
+}
+function limparDivisaoPlano(i){
+  const l = plano.lojas[i]; if(!l) return;
+  abrirFolha('Limpar a divisão?', `<p>Tirar todo mundo dos setores de <b>${esc(l.nome || 'esta loja')}</b>?</p>`, 'Limpar', ()=>{ l.div = {}; salvarPlano(); renderPlano(); });
+}
+// imagem para o grupo: só nomes e setores (sem peças, sem horas, sem marcação de desenvolvimento)
+function imagemDivisaoPlano(i){
+  const l = plano.lojas[i]; if(!l) return;
+  const eq = equipePlano(), m = modeloDoPlano(), div = divisaoCompleta(l, m, eq);
+  const sts = setoresOrdenadosPlano(m).filter(st=>(div[st] || []).length).concat(Object.keys(div).filter(st=>!m.setores.includes(st)));
+  if(!sts.length){ toast('Monte a divisão primeiro (✨ Sugerir ou toque nos nomes).'); return; }
+  const d = dadosViagem(viagemAtiva());
+  const nomeImg = n => { const p = nomeProprio(n).split(' ').filter(Boolean); return p.length > 1 ? p[0] + ' ' + p[p.length - 1] : (p[0] || ''); };
+  const td = 'padding:7px 6px;border-bottom:1px solid #e3e8f0;font-size:13px;vertical-align:top';
+  const sem = eq.linhas.map(x=>x.nome).filter(n=>!setorNaDiv(divDe(l), n));
+  const h = `<div style="font-size:20px;font-weight:700;margin-bottom:2px">👥 Divisão da equipe</div>
+    <div style="color:#62597a;font-size:13px;margin-bottom:10px">${esc([d.cliente, (l.nome || '') + (l.num ? ' (' + l.num + ')' : ''), l.data].filter(Boolean).join(' · '))}</div>
+    <table style="width:100%;border-collapse:collapse">${sts.map((st, k)=>{ const de = deJunto(m, st);
+      return `<tr style="background:${k % 2 ? '#f6f8fb' : '#ffffff'}"><td style="${td};font-weight:700;white-space:nowrap;width:34%">${esc(st)}</td><td style="${td}">${de ? `<span style="color:#7a7191">quem contar o ${esc(de)}, quando acabar lá</span>` : div[st].map(n=>esc(nomeImg(n))).join(', ')}</td></tr>`; }).join('')}</table>
+    ${sem.length ? `<div style="margin-top:8px;font-size:12px;color:#7a7191">A definir: ${sem.map(n=>esc(nomeImg(n))).join(', ')}</div>` : ''}`;
+  gerarImagem(h, `Divisao da equipe - ${limpaNomeArquivo(l.nome || 'loja')} - ${String(l.data || '').replace(/\//g, '-')}.png`);
+}
+// no dia: a equipe e a divisão desta loja vão para Loja › Presença e Setores
+function levarPlanoParaLoja(i){
+  const l = plano.lojas[i]; if(!l) return;
+  const eq = equipePlano(); if(!eq.linhas.length){ toast('Marque os confirmados em Por nível primeiro.'); return; }
+  const m = modeloDoPlano(), div = divisaoCompleta(l, m, eq);
+  if(!confirmarSubstituir()) return;
+  const coord = (((document.getElementById('nomeCoord') || {}).value) || '').trim();
+  const pessoas = [];
+  if(coord) pessoas.push({nome:coord.toUpperCase(), coordenador:true, presenca:null});
+  eq.linhas.forEach(x=>{ if(!pessoas.some(p=>normalizarNome(p.nome) === normalizarNome(x.nome))) pessoas.push(Object.assign({nome:x.nome, coordenador:false, presenca:null}, x.estag ? {estagiario:true} : {}, x.nv === 'FL' ? {free:true} : {})); });
+  carregarPessoasNaLoja(pessoas, nomeLojaPlano(l), dataPlanoCompleta(l.data) || hojeBR(), {codigo:l.num || '', inicio:l.inicio || ''});
+  loja.modelo = m.id; loja.modeloManual = m.id !== modeloAutomatico();
+  loja.setores = {};
+  Object.entries(div).forEach(([st, ns])=>{ loja.setores[st] = ns.map(n=>({tipo:'lista', nome:n})); });
+  loja.divPlano = JSON.parse(JSON.stringify(div)); loja.pecasPrev = +l.pecas || 0;
+  salvarLoja(); renderPresenca(); renderSetores();
+  abrirView('presenca');
+  toast(`${eq.linhas.length} pessoa(s) e a divisão de ${l.nome || 'loja'} na Presença e nos Setores. Marque a presença; se alguém faltar, os Setores mostram quem pode cobrir.`, 7000);
+}
+// Loja › Setores: faltou alguém da divisão do Planejamento → setor descoberto e quem pode cobrir
+function htmlCoberturaPlano(disponiveis, est){
+  if(!loja.divPlano || typeof loja.divPlano !== 'object' || !souCriador()) return '';
+  const m = modeloPorId(loja.modelo), sts = setoresAtuais();
+  const fora = new Set(loja.pessoas.filter(p=>STATUS_FORA.includes(p.presenca)).map(p=>p.nome));
+  const qtd = st => listaSetor(st).filter(it=>it.nome && !fora.has(it.nome)).length;
+  const buracos = Object.entries(loja.divPlano).filter(([st])=>sts.includes(st) && !regraDoSetor(m, st).junto).map(([st, ns])=>{
+    const saiu = (ns || []).filter(n=>fora.has(n)); if(!saiu.length) return null;
+    const agora = qtd(st); if(agora >= ns.length) return null;   // já repôs
+    return {st, saiu, agora, plan: ns.length, r: regraDoSetor(m, st)};
+  }).filter(Boolean);
+  if(!buracos.length) return '';
+  const idx = indicePerfis(segParaPerfis());
+  const ondeEsta = n => sts.find(s=>listaSetor(s).some(it=>it.nome === n) && !regraDoSetor(m, s).junto) || '';
+  const nivelDe = st => regraDoSetor(m, st).nivel || 2;
+  const coords = new Set(loja.pessoas.filter(p=>p.coordenador || p.instrutor).map(p=>p.nome));
+  return `<div class="card cobrir-card"><b>⚠ Falta mexeu na divisão planejada</b>${buracos.map(b=>{
+    const proib = b.r.tags.includes('semnovato') || b.r.tags.includes('experiente');
+    const cands = disponiveis.filter(n=>!fora.has(n) && !coords.has(n) && !(proib && ehNovatoNaLoja(n))).map(n=>({n, onde:ondeEsta(n)})).filter(x=>{
+      if(!x.onde) return true; if(x.onde === b.st) return false;
+      const ro = regraDoSetor(m, x.onde), minOnde = ro.qtd ? ro.qtd[0] : 1;
+      return nivelDe(x.onde) > nivelDe(b.st) || qtd(x.onde) > minOnde;
+    }).map(x=>Object.assign(x, {a: avaliarNoSetor(b.st, x.n, idx, est)}))
+      .sort((x, y)=>(x.onde ? 1 : 0) - (y.onde ? 1 : 0) || notaPorPerfil(y.a, b.r.perfil) - notaPorPerfil(x.a, b.r.perfil)).slice(0, 3);
+    return `<div style="margin-top:8px"><b>${esc(b.st)}</b> <small class="hint">ficou com ${b.agora} de ${b.plan} · faltou ${b.saiu.map(n=>esc(nomeCurto(n))).join(', ')}</small>
+      ${cands.length ? `<div class="sugestoes">Quem pode cobrir: ${cands.map(c=>`<button class="chip-sug" type="button" data-cobrir="${esc(b.st)}" data-nome="${esc(c.n)}">+ ${esc(nomeCurto(c.n))}${c.onde ? ' (de ' + esc(c.onde) + ')' : ''}</button>`).join('')}</div>` : '<div class="hint">Ninguém sobrando em setor de prioridade menor.</div>'}</div>`;
+  }).join('')}</div>`;
+}
+function cobrirSetorPlano(st, nome){
+  const m = modeloPorId(loja.modelo);
+  setoresAtuais().forEach(s=>{ if(s === st) return; const de = deJunto(m, s); if(loja.setores[s] && !de) loja.setores[s] = loja.setores[s].filter(it=>!(it.tipo === 'lista' && it.nome === nome)); });
+  // quem sai do Cartelado também sai do Balcão (mesma pessoa)
+  setoresAtuais().forEach(s=>{ const de = deJunto(m, s); if(de && de !== st && loja.setores[s]) loja.setores[s] = loja.setores[s].filter(it=>!(it.tipo === 'lista' && it.nome === nome)); });
+  const lista = listaSetor(st), vazio = lista.find(it=>it.tipo === 'lista' && !it.nome);
+  if(vazio) vazio.nome = nome; else lista.push({tipo:'lista', nome});
+  salvarLoja(); renderSetores(); toast(`${nomeCurto(nome)} foi para ${st}.`);
+}
+
+/* ---- colar a lista de lojas ("1- PADRE CAFÉ 207 - 08/12") ---- */
+function lerLinhaLojaPlano(t){
+  let s = String(t || '').replace(/[*_~]/g, '').replace(/\s+/g, ' ').trim().replace(/^\d{1,2}\s*[-–.)]\s*(?=\D)/, '').trim();
+  const md = s.match(/(\d{1,2})\/(\d{1,2})(?:\/\d{2,4})?\s*$/); if(!md) return null;
+  s = s.slice(0, md.index).replace(/[\s\-–:|,]+$/, '');
+  const mn = s.match(/(?:^|[\s\-–])(?:L|LOJA\s*)?(\d{1,4})$/i);
+  const num = mn ? mn[1] : '';
+  const nome = (mn ? s.slice(0, mn.index) : s).replace(/[\s\-–:|,]+$/, '').trim().toUpperCase();
+  return (nome || num) ? {nome, num, data: md[1].padStart(2,'0') + '/' + md[2].padStart(2,'0')} : null;
+}
+function ordenarLojasPlano(){ plano.lojas.sort((a,b)=>(dataParaChave(dataPlanoCompleta(a.data)) || 99999999) - (dataParaChave(dataPlanoCompleta(b.data)) || 99999999)); plAberto = {}; plTodos = {}; }
+function colarLojasPlano(){
+  const box = abrirFolha('Colar as lojas da viagem', `<p class="hint" style="margin-top:0">Uma loja por linha, como você recebe: <b>1- PADRE CAFÉ 207 - 08/12</b>. As peças previstas você coloca depois, quando o supervisor passar.</p>
+    <textarea id="plCola" rows="7" class="full" style="width:100%;box-sizing:border-box;font-family:inherit"></textarea>`, 'Adicionar', b=>{
+    const ls = String(b.querySelector('#plCola').value || '').split(/\n+/).map(lerLinhaLojaPlano).filter(Boolean);
+    if(!ls.length) return 'Não achei nenhuma loja. Use uma por linha: NOME Nº - dd/mm';
+    let novas = 0;
+    ls.forEach(x=>{
+      const ja = plano.lojas.find(l=>(x.num && l.num === x.num) || (!x.num && l.nome === x.nome && l.data === x.data));
+      if(ja){ ja.nome = x.nome || ja.nome; ja.data = x.data; if(x.num) ja.num = x.num; }
+      else { plano.lojas.push({nome:x.nome, num:x.num, data:x.data, pecas:0, inicio:'22:00', pessoas:0, div:{}}); novas++; }
+    });
+    ordenarLojasPlano(); salvarPlano(); renderPlano();
+    toast(`${ls.length} loja(s) no plano${novas < ls.length ? ` (${ls.length - novas} atualizada(s))` : ''}.`);
+  });
+  setTimeout(()=>{ const t = box.querySelector('#plCola'); if(t) t.focus(); }, 50);
+}
+
+/* ---- tela ---- */
+let plAberto = {}, plTodos = {};
+const FONTE_RITMO = {cli:c=>c ? nomeProprio(c) : 'cliente', drog:()=>'drogarias', padrao:()=>'sem média'};
+function htmlDivisaoPlano(l, i, eq, m){
+  const div = divDe(l), time = eq.linhas.map(x=>x.nome), setTime = new Set(time);
+  const confI = new Set(eq.linhas.filter(x=>x.nv === 'I').map(x=>x.nome));
+  const sem = time.filter(n=>!setorNaDiv(div, n));
+  const chip = n => `<button type="button" class="pl-chip${confI.has(n) ? ' pl-dev' : ''}" data-pl="pessoa" data-i="${i}" data-nome="${esc(n)}">${confI.has(n) ? '🌱 ' : ''}${esc(nomeCurto(n))}</button>`;
+  const extras = Object.keys(div).filter(st=>!m.setores.includes(st) && (div[st] || []).some(n=>setTime.has(n)));
+  const mostrar = st => { const r = regraDoSetor(m, st); return plTodos[i] || r.nivel === 1 || (div[st] || []).some(n=>setTime.has(n)) || (!r.nivel && m.setores.length <= 16); };
+  let h = `<div class="pl-div-corpo"><div class="acoes" style="margin:8px 0">
+      <button type="button" class="btn small" data-pl="sugerir" data-i="${i}">✨ Sugerir</button>
+      ${i > 0 ? `<button type="button" class="btn small secondary" data-pl="copiar" data-i="${i}">📋 Copiar da anterior</button>` : ''}
+      <button type="button" class="btn small secondary" data-pl="imagem" data-i="${i}">🖼 Imagem</button>
+      <button type="button" class="btn small secondary" data-pl="levar" data-i="${i}">📲 Levar para a Loja</button>
+      ${Object.keys(div).length ? `<button type="button" class="btn small secondary" data-pl="limpar" data-i="${i}">🧹 Limpar</button>` : ''}</div>`;
+  if(!time.length) return h + '<p class="hint">Marque os confirmados em Por nível para montar a divisão.</p></div>';
+  if(sem.length) h += `<div class="pl-sem"><small class="hint">Sem setor (${sem.length}) · toque no nome para escolher:</small><div class="pl-chips">${sem.map(chip).join('')}</div></div>`;
+  [...setoresOrdenadosPlano(m), ...extras].forEach(st=>{
+    if(!mostrar(st)) return;
+    const r = regraDoSetor(m, st), tag = r.nivel ? `<span class="regra-tag regra-p${r.nivel}">P${r.nivel}</span> ` : '';
+    const de = deJunto(m, st);
+    if(de){ h += `<div class="pl-set pl-junto"><div class="pl-set-topo">${tag}<b>${esc(st)}</b> <small class="hint">↪ mesma pessoa do ${esc(de)}</small></div></div>`; return; }
+    const ns = (div[st] || []).filter(n=>setTime.has(n)), q = r.qtd;
+    const qTxt = q ? `${ns.length}/${q[0]}${q[1] > q[0] ? '–' + q[1] : ''}` : (ns.length ? String(ns.length) : '');
+    h += `<div class="pl-set${q && ns.length < q[0] ? ' pl-falta' : ''}"><div class="pl-set-topo">${tag}<b>${esc(st)}</b> <small class="hint">${qTxt}</small><button type="button" class="pill" data-pl="add" data-i="${i}" data-setor="${esc(st)}" aria-label="Colocar pessoa em ${esc(st)}">＋</button></div>${ns.length ? `<div class="pl-chips">${ns.map(chip).join('')}</div>` : ''}</div>`;
+  });
+  h += `<button type="button" class="btn small secondary" data-pl="todos" data-i="${i}" style="margin-top:8px">${plTodos[i] ? 'Mostrar só os setores usados' : 'Mostrar todos os setores'}</button>`;
+  return h + '</div>';
+}
+function htmlConfIPlano(eq, reais){
+  const confI = eq.linhas.filter(x=>x.nv === 'I'); if(!confI.length || !plano.lojas.length) return '';
+  const ehConfI = n => confI.some(c=>c.nome === n), ih = n => (eq.linhas.find(x=>x.nome === n) || {}).ih || 0;
+  const blocos = confI.map(x=>`<div style="margin-top:8px"><b>🌱 ${esc(nomeProprio(x.nome))}</b>${plano.lojas.map((l, i)=>{
+    const div = divDe(l), st = setorNaDiv(div, x.nome);
+    const parc = st ? (div[st] || []).filter(n=>n !== x.nome && !ehConfI(n)).sort((a,b)=>ih(b) - ih(a))[0] : '';
+    const rr = reais[i] ? realPessoaNaLoja(reais[i].r, x.nome) : null;
+    return `<div class="dev-linha"><small class="hint">${esc(l.data || '')}</small> <b>${esc(l.nome || 'Loja ' + (i + 1))}</b> · ${st ? esc(st) + (parc ? ` <small class="hint">com ${esc(nomeCurto(parc))}</small>` : '') : '<span class="hint">sem setor</span>'}${rr ? ` · <b>${fmtN(rr.pecas)}</b> peças · <b>${fmtN(rr.ih)}</b> ip/h` : reais[i] ? ' · <span class="hint">não achei no robô</span>' : ''}</div>`; }).join('')}</div>`).join('');
+  return `<div class="card"><h2 style="font-size:1rem;margin:0 0 4px">🌱 Conferentes I na viagem</h2>
+    <p class="hint" style="margin:0">Rodízio: em cada loja um setor diferente, com alguém forte junto (o ✨ Sugerir e o 📋 Copiar já fazem). Peças e ip/h aparecem quando o robô recebe a loja.</p>${blocos}
+    <div class="acoes" style="margin-top:8px"><button type="button" class="btn small secondary" data-pl="confi">📋 Copiar para o WhatsApp</button></div></div>`;
+}
+function copiarTextoConfI(){
+  const eq = equipePlano(), reais = plano.lojas.map(realDaLojaPlano), d = dadosViagem(viagemAtiva());
+  const blocos = eq.linhas.filter(x=>x.nv === 'I').map(x=>{
+    const ls = plano.lojas.map((l, i)=>{ const rr = reais[i] && realPessoaNaLoja(reais[i].r, x.nome); return rr ? `• ${l.data} ${l.nome || ''}: ${fmtN(rr.pecas)} peças · ${fmtN(rr.ih)} ip/h` : ''; }).filter(Boolean);
+    return ls.length ? `*${x.nome}*\n${ls.join('\n')}` : ''; }).filter(Boolean);
+  if(!blocos.length){ toast('Nenhuma loja da viagem contada ainda.'); return; }
+  const txt = `*Conferentes I – viagem ${[d.cliente, d.cidades].filter(Boolean).join(' – ')}*\n\n${blocos.join('\n\n')}`;
+  const fallback = ()=>{ const t = document.createElement('textarea'); t.value = txt; document.body.appendChild(t); t.select(); try{ document.execCommand('copy'); }catch(e){} t.remove(); };
+  try{ navigator.clipboard.writeText(txt).then(()=>toast('Texto copiado. Cole no WhatsApp.'), ()=>{ fallback(); toast('Texto copiado.'); }); }catch(e){ fallback(); toast('Texto copiado.'); }
 }
 function renderPlano(){
   const div = document.getElementById('conteudoPlano'); if(!div) return;
-  if(!souCriador() || !planoLigado()){ div.innerHTML = ''; return; }
-  const eq = equipePlano();
-  const semMedia = eq.linhas.filter(x=>!x.proprio).length;
-  let h = `<div class="card"><h2 style="margin-bottom:4px">Planejamento das lojas</h2>
-    <p class="hint" style="margin-top:0">Equipe: <b>${eq.linhas.length} pessoa(s)</b> (${esc(eq.fonte)}) · ritmo somado ≈ <b>${fmtN(eq.soma)} itens/h</b>${semMedia ? ` · ${semMedia} sem média própria (usei ${fmtN(+plano.padrao || 600)} conf. / ${fmtN(+plano.padraoEst || 200)} estag.)` : ''}.</p>
-    <div class="row" style="gap:8px;align-items:end"><div><label>Saída boa até</label><input type="text" inputmode="numeric" value="${esc(plano.saida || '04:00')}" style="max-width:90px" onchange="plano.saida=horaValida(this.value)||'04:00';salvarPlano();renderPlano()"></div>
+  if(!souCriador()){ div.innerHTML = ''; return; }
+  const eq = equipePlano(), m = modeloDoPlano();
+  const reais = plano.lojas.map(realDaLojaPlano);
+  // ritmo real da própria viagem (lojas já contadas): vale para as próximas
+  const rs = reais.filter(r=>r && r.horasPessoas > 0);
+  const rv = rs.length ? {ih: Math.round(rs.reduce((t,r)=>t + r.pecasEq, 0) / rs.reduce((t,r)=>t + r.horasPessoas, 0)), n: rs.length} : null;
+  const fontes = {cli:0, drog:0, padrao:0}; eq.linhas.forEach(x=>{ fontes[x.fonte] = (fontes[x.fonte] || 0) + 1; });
+  const porPessoa = rv ? rv.ih : eq.media;
+  let h = `<div class="card"><h2 style="margin-bottom:6px">Planejamento das lojas</h2>
+    ${eq.linhas.length ? `<div class="pl-ritmo"><div><b>${fmtN(porPessoa)}</b><small>itens/h por pessoa</small></div><div><b>${fmtN(rv ? rv.ih * eq.linhas.length : eq.soma)}</b><small>itens/h da equipe (${eq.linhas.length})</small></div></div>
+      <p class="hint" style="margin:6px 0 0">${rv ? `✅ <b>Ritmo real desta viagem</b> (${rv.n} loja${rv.n > 1 ? 's' : ''} contada${rv.n > 1 ? 's' : ''}): vale para as próximas lojas. Antes da viagem a média era ${fmtN(eq.media)}/h por pessoa.`
+        : `Média das últimas 5 lojas de cada um: ${[fontes.cli ? `${fontes.cli} no cliente ${esc(FONTE_RITMO.cli(eq.cli))}` : '', fontes.drog ? `${fontes.drog} em drogarias` : '', fontes.padrao ? `${fontes.padrao} sem média (usei ${fmtN(+plano.padrao || 600)} conf. / ${fmtN(+plano.padraoEst || 200)} estag.)` : ''].filter(Boolean).join(' · ')}. Atualiza sozinho quando o robô recebe lojas novas.`}</p>`
+      : `<p class="hint">Marque os confirmados em Por nível (✅) para o app saber quem vai.</p>`}
+    <p class="hint" style="margin:4px 0 0">Equipe: ${esc(eq.fonte)} · coordenador fora da conta · só você vê esta aba.</p>
+    <div class="row" style="gap:8px;align-items:end;margin-top:6px"><div><label>Saída boa até</label><input type="text" inputmode="numeric" value="${esc(plano.saida || '04:00')}" style="max-width:90px" onchange="plano.saida=horaValida(this.value)||'04:00';salvarPlano();renderPlano()"></div>
       <div><label>Sem média: conf.</label><input type="number" value="${+plano.padrao || 600}" style="max-width:90px" onchange="plano.padrao=+this.value||600;salvarPlano();renderPlano()"></div>
       <div><label>estag.</label><input type="number" value="${+plano.padraoEst || 200}" style="max-width:90px" onchange="plano.padraoEst=+this.value||200;salvarPlano();renderPlano()"></div></div>
+    <div class="acoes" style="margin-top:8px"><button type="button" class="btn small" data-pl="colar">📋 Colar lojas</button><button type="button" class="btn small secondary" data-pl="nova">+ Loja</button></div>
   </div>`;
-  const calc = plano.lojas.map((l, i)=>({l, i, c:calculoPlano(l, eq)}));
+  const calc = plano.lojas.map((l, i)=>({l, i, real:reais[i], c: reais[i] ? null : calculoPlano(l, eq, rv)}));
+  // guarda a última previsão de cada loja ainda não contada (para o previsto × real); só neste aparelho, sem sincronizar à toa
+  let mudou = false;
+  calc.forEach(({l, real, c})=>{ if(real || !c) return; const snap = {min:c.min, pecas:l.pecas, ih:c.porPessoa, n:c.n}; if(JSON.stringify(l.prev || null) !== JSON.stringify(snap)){ l.prev = snap; mudou = true; } });
+  if(mudou) lsSet(PLANO_KEY, plano);
   const ok = calc.filter(x=>x.c && x.c.st);
   if(ok.length > 1){
     h += `<div class="card"><h2 style="font-size:1rem;margin:0 0 6px">Da que sai mais cedo para a mais tarde</h2>${ok.slice().sort((a,b)=>b.c.folga - a.c.folga).map(x=>`<div class="dev-linha">${x.c.st.ic} <b>${esc(x.l.nome || 'Loja ' + (x.i + 1))}</b>${x.l.data ? ' · ' + esc(x.l.data) : ''} — termina ~${x.c.fim} (${durTxt(x.c.min)})</div>`).join('')}</div>`;
   }
-  h += calc.map(({l, i, c})=>`<div class="card">
-    <div class="setor-row" style="gap:6px;flex-wrap:wrap"><input type="text" value="${esc(l.nome || '')}" placeholder="Loja" style="flex:2;min-width:140px" onchange="editarPlano(${i},'nome',this.value)">
-      <input type="text" value="${esc(l.data || '')}" placeholder="Data" style="max-width:80px" onchange="editarPlano(${i},'data',this.value)">
+  h += calc.map(({l, i, real, c})=>{
+    let res;
+    if(real){
+      const p = l.prev, dif = p && real.liq ? real.liq - p.min : null;
+      const pctR = p && p.ih && real.ih ? Math.round(100 * (real.ih - p.ih) / p.ih) : null, pctP = p && p.pecas ? Math.round(100 * real.pecas / p.pecas) : null;
+      res = `<p class="msg ok" style="margin-top:8px">✅ <b>Contada:</b> ${fmtN(real.pecas)} peças${real.inicio && real.fim ? ` · ${esc(real.inicio)}–${esc(real.fim)}` : ''}${real.liq ? ` (${durTxt(real.liq)} líquidas)` : ''} · ${real.ih ? fmtN(real.ih) : '-'} itens/h por pessoa (${real.pessoas})${p ? `<br>Previsto: ${durTxt(p.min)} com ${fmtN(p.pecas)} peças e ${fmtN(p.ih)}/h por pessoa${pctR !== null ? ` · ritmo real <b>${pctR >= 0 ? '+' : ''}${pctR}%</b>` : ''}${pctP !== null && Math.abs(pctP - 100) > 10 ? ` · a loja teve ${pctP}% das peças da estimativa` : dif !== null ? ' · tempo ' + (Math.abs(dif) < 10 ? 'no previsto' : durTxt(Math.abs(dif)) + (dif > 0 ? ' a mais' : ' a menos')) : ''}` : ''}</p>`;
+    } else if(!(l.pecas > 0)) res = `<p class="hint" style="margin-top:8px">⏳ Aguardando a estimativa de peças do supervisor.</p>`;
+    else if(c) res = `<p class="msg ${c.st ? c.st.cls === 'danger' ? 'warn' : c.st.cls : 'ok'}" style="margin-top:8px">${c.st ? c.st.ic + ' <b>' + c.st.rot + '</b> · ' : ''}≈ ${durTxt(c.min)} de contagem com ${c.n} pessoa(s) (${fmtN(c.porPessoa)}/h cada${rv ? ', ritmo da viagem' : ''})${c.fim ? ` · termina ~<b>${c.fim}</b>` : ''}${c.st ? ` (${c.folga >= 0 ? durTxt(c.folga) + ' antes' : durTxt(-c.folga) + ' depois'} das ${esc(plano.saida)})` : ''}${c.precisa && c.st && c.st.cls === 'danger' ? ` · para sair às ${esc(plano.saida)} precisaria de ~${c.precisa} pessoas` : ''}</p>`;
+    else res = '<p class="hint" style="margin-top:8px">Marque os confirmados em Por nível para ver o tempo.</p>';
+    const comSetor = eq.linhas.filter(x=>setorNaDiv(divDe(l), x.nome)).length;
+    return `<div class="card pl-loja">
+    <div class="setor-row" style="gap:6px;flex-wrap:wrap"><input type="text" value="${esc(l.nome || '')}" placeholder="Loja" style="flex:2;min-width:120px" onchange="editarPlano(${i},'nome',this.value)">
+      <input type="text" inputmode="numeric" value="${esc(l.num || '')}" placeholder="Nº" aria-label="Número da loja" style="max-width:64px" onchange="editarPlano(${i},'num',this.value)">
+      <input type="text" value="${esc(l.data || '')}" placeholder="Data" style="max-width:72px" onchange="editarPlano(${i},'data',this.value)">
       <button class="pill remover" type="button" onclick="removerPlano(${i})" aria-label="Apagar">×</button></div>
-    <div class="setor-row" style="gap:6px;flex-wrap:wrap;margin-top:6px"><input type="text" inputmode="numeric" value="${l.pecas ? l.pecas : ''}" placeholder="Peças previstas" style="flex:1;min-width:110px" onchange="editarPlano(${i},'pecas',this.value)">
-      <input type="text" inputmode="numeric" value="${esc(l.inicio || '22:00')}" placeholder="Início" style="max-width:80px" onchange="editarPlano(${i},'inicio',this.value)">
-      <input type="number" value="${+l.pessoas || ''}" placeholder="Pessoas (${eq.linhas.length})" style="max-width:110px" onchange="editarPlano(${i},'pessoas',this.value)"></div>
-    ${c ? `<p class="msg ${c.st ? c.st.cls === 'danger' ? 'warn' : c.st.cls : 'ok'}" style="margin-top:8px">${c.st ? c.st.ic + ' <b>' + c.st.rot + '</b> · ' : ''}≈ ${durTxt(c.min)} de contagem com ${c.n} pessoa(s)${c.fim ? ` · termina ~<b>${c.fim}</b>` : ''}${c.st ? ` (${c.folga >= 0 ? durTxt(c.folga) + ' antes' : durTxt(-c.folga) + ' depois'} das ${esc(plano.saida)})` : ''}${c.precisa && c.st && c.st.cls === 'danger' ? ` · para sair às ${esc(plano.saida)} precisaria de ~${c.precisa} pessoas` : ''}</p>` : '<p class="hint">Coloque as peças previstas para ver o tempo.</p>'}
-  </div>`).join('');
-  h += `<button class="btn secondary" type="button" onclick="adicionarPlano()">+ Loja</button>`;
-  if(eq.linhas.length) h += `<details class="card" style="margin-top:10px"><summary class="hint" style="cursor:pointer">Ritmo de cada pessoa da equipe</summary>${eq.linhas.slice().sort((a,b)=>b.ih - a.ih).map(x=>`<div class="dev-linha">${esc(x.nome)}${x.estag ? ' (estag.)' : ''} · ${fmtN(x.ih)} itens/h${x.proprio ? '' : ' <span class="hint">(sem média, valor padrão)</span>'}</div>`).join('')}</details>`;
-  else h += `<p class="hint" style="margin-top:10px">Marque os confirmados em Por nível (ou monte a Nova escala) para o app saber quem vai.</p>`;
+    <div class="pl-campos"><label>Peças previstas<input type="text" inputmode="numeric" value="${l.pecas ? fmtN(l.pecas) : ''}" placeholder="do supervisor" onchange="editarPlano(${i},'pecas',this.value)"></label>
+      <label>Início<input type="text" inputmode="numeric" value="${esc(l.inicio || '22:00')}" onchange="editarPlano(${i},'inicio',this.value)"></label>
+      <label>Pessoas<input type="number" value="${+l.pessoas || ''}" placeholder="${eq.linhas.length}" onchange="editarPlano(${i},'pessoas',this.value)"></label></div>
+    ${res}
+    <details class="pl-div" data-pl-det="${i}" ${plAberto[i] ? 'open' : ''}><summary>👥 Divisão da equipe <small class="hint">${comSetor}/${eq.linhas.length} com setor</small></summary>${plAberto[i] ? htmlDivisaoPlano(l, i, eq, m) : ''}</details>
+  </div>`; }).join('');
+  if(!plano.lojas.length) h += `<p class="hint">Toque em 📋 Colar lojas e cole a lista da viagem (uma loja por linha).</p>`;
+  h += htmlConfIPlano(eq, reais);
+  if(eq.linhas.length) h += `<details class="card" style="margin-top:10px"><summary class="hint" style="cursor:pointer">Ritmo de cada pessoa da equipe</summary>${eq.linhas.slice().sort((a,b)=>b.ih - a.ih).map(x=>`<div class="dev-linha">${x.nv === 'I' ? '🌱 ' : ''}${esc(x.nome)}${x.estag ? ' (estag.)' : ''} · <b>${fmtN(x.ih)}</b> itens/h <span class="hint">${x.fonte === 'padrao' ? '(sem média, valor padrão)' : `(${esc(FONTE_RITMO[x.fonte](eq.cli))}, ${x.nLojas} loja${x.nLojas > 1 ? 's' : ''})`}</span></div>`).join('')}</details>`;
   div.innerHTML = h;
 }
-function adicionarPlano(){ plano.lojas.push({nome:'', data:'', pecas:0, inicio:'22:00', pessoas:0}); salvarPlano(); renderPlano(); }
-function removerPlano(i){ plano.lojas.splice(i, 1); salvarPlano(); renderPlano(); }
+function adicionarPlano(){ plano.lojas.push({nome:'', num:'', data:'', pecas:0, inicio:'22:00', pessoas:0, div:{}}); salvarPlano(); renderPlano(); }
+function removerPlano(i){
+  const l = plano.lojas[i]; if(!l) return;
+  if(Object.keys(divDe(l)).length && !confirm(`Apagar ${l.nome || 'esta loja'} e a divisão dela?`)) return;
+  plano.lojas.splice(i, 1); plAberto = {}; plTodos = {}; salvarPlano(); renderPlano();
+}
 function editarPlano(i, campo, v){
   const l = plano.lojas[i]; if(!l) return;
   if(campo === 'pecas') l.pecas = Math.round(Number(String(v).replace(/\D/g,'')) || 0);
   else if(campo === 'pessoas') l.pessoas = Math.max(0, Math.round(+v || 0));
   else if(campo === 'inicio') l.inicio = horaValida(v) || '22:00';
+  else if(campo === 'num') l.num = String(v).replace(/\D/g, '').slice(0, 5);
+  else if(campo === 'data'){ const m = String(v).match(/(\d{1,2})\/(\d{1,2})/); l.data = m ? m[1].padStart(2,'0') + '/' + m[2].padStart(2,'0') : String(v).trim(); }
   else l[campo] = String(v).trim().toUpperCase();
   salvarPlano(); renderPlano();
 }
+document.getElementById('conteudoPlano').addEventListener('click', e=>{
+  const b = e.target.closest('[data-pl]'); if(!b) return;
+  const i = +b.dataset.i, a = b.dataset.pl;
+  if(a === 'sugerir') sugerirDivisaoPlano(i);
+  else if(a === 'copiar') copiarDivisaoAnterior(i);
+  else if(a === 'limpar') limparDivisaoPlano(i);
+  else if(a === 'imagem') imagemDivisaoPlano(i);
+  else if(a === 'levar') levarPlanoParaLoja(i);
+  else if(a === 'pessoa') escolherSetorPlano(i, b.dataset.nome);
+  else if(a === 'add') escolherPessoaPlano(i, b.dataset.setor);
+  else if(a === 'todos'){ plTodos[i] = !plTodos[i]; renderPlano(); }
+  else if(a === 'colar') colarLojasPlano();
+  else if(a === 'nova') adicionarPlano();
+  else if(a === 'confi') copiarTextoConfI();
+});
+// abrir a divisão desenha o conteúdo dela (fechada não pesa na tela)
+document.getElementById('conteudoPlano').addEventListener('toggle', e=>{
+  const d = e.target; if(!d || !d.dataset || d.dataset.plDet === undefined) return;
+  const i = +d.dataset.plDet; if(!!plAberto[i] === d.open) return;
+  plAberto[i] = d.open; if(d.open) renderPlano();
+}, true);
 
 /* =====================================================================
    VIAGEM › POR NÍVEL — produtividade da equipe por categoria (IV, III, II, I, Freelance),
@@ -5569,6 +5962,7 @@ function recarregarViagemNaTela(){
   niveis = lsGet(NIVEIS_KEY, null) || {status:{}, nivelI:null, v2:true};
   if(!niveis.status) niveis.status = {};
   plano = lsGet(PLANO_KEY, null) || {lojas:[], saida:'04:00', padrao:600, padraoEst:200};
+  plAberto = {}; plTodos = {};
   preencherQuartosNomes(lsGet(QUARTOS_KEY, {}));
   if(!(ultimaEscala && ultimaEscala.viagem)) preencherCamposViagem(lsGet(VIAGEM_FORM_KEY, {}));
   const d = dadosViagem(viagemAtiva());
@@ -8738,6 +9132,7 @@ function pessoasTipicasPorSetor(seg){
 }
 // peças esperadas da loja de hoje: última contagem desta mesma loja no robô
 function pecasEsperadasHoje(){
+  if(+loja.pecasPrev > 0) return +loja.pecasPrev;
   const num = String(loja.codigo || (String(loja.nome || '').match(/\b(\d{2,4})\b/) || [])[1] || '');
   if(!num) return 0;
   const ls = robo.lojas.filter(l=>+l.num === +num && l.pecas).sort((a,b)=>dataParaChave(b.data) - dataParaChave(a.data));
@@ -11323,7 +11718,7 @@ if(robo.link) atualizarDoRobo(false);
 mostrarAvisoArquivo();
 iniciarNuvem();
 </script>
-<div id="versaoApp" style="text-align:center;font-size:11px;opacity:.55;margin:10px 0 96px">Versão do app: 24/11/2026 03:40</div>
+<div id="versaoApp" style="text-align:center;font-size:11px;opacity:.55;margin:10px 0 96px">Versão do app: 29/11/2026 21:25</div>
 <script>
 if('serviceWorker' in navigator && (location.protocol==='https:' || location.hostname==='localhost')){
   window.addEventListener('load', ()=>{ navigator.serviceWorker.register('./sw.js', {scope:'./'}).catch(()=>{}); });
