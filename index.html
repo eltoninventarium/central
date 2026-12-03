@@ -892,6 +892,48 @@ section#presenca .pill-btns .pill{font-size:.7rem;padding:8px 0;letter-spacing:-
 .view.active{animation:none;}
 @media (prefers-reduced-motion: reduce){ .view.active>.card,#painel>*,.pod,.hero.v4::before,.toast,dialog[open]{animation:none !important;} .hero-anel .pg{transition:none;} nav#barra .ic{transition:none;} }
 </style>
+<style id="v24">
+/* 02/12: ficha nova do conferente, nomes parecidos, código gêmeo */
+.f2-dest{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 4px;}
+.f2-dest span{background:var(--panel);border:1px solid var(--border);border-radius:999px;padding:4px 10px;font-size:.8rem;line-height:1.3;}
+.f2-box{background:var(--panel);border:1px solid var(--border);border-radius:14px;padding:6px 12px;margin:6px 0 10px;}
+.f2-setor{padding:8px 0;border-bottom:1px solid var(--border);}
+.f2-setor:last-child,.f2-box details .f2-setor:last-child{border-bottom:0;}
+.f2-s-top{display:flex;justify-content:space-between;align-items:baseline;gap:10px;}
+.f2-s-top b{font-size:.92rem;}
+.f2-s-pct{font-weight:700;font-size:.92rem;white-space:nowrap;}
+.f2-s-pct.sem{font-weight:400;font-size:.76rem;color:var(--muted);}
+.f2-setor small,.f2-loja small{display:block;color:var(--muted);font-size:.74rem;line-height:1.35;}
+.f2-s-bar{position:relative;height:9px;border-radius:6px;background:var(--bg);border:1px solid var(--border);overflow:hidden;margin:5px 0 3px;}
+.f2-loja{display:grid;grid-template-columns:42px minmax(0,1fr) auto;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--border);cursor:pointer;}
+.f2-loja:last-child{border-bottom:0;}
+.f2-loja .f2-l-d{font-size:.8rem;color:var(--muted);font-variant-numeric:tabular-nums;}
+.f2-loja .f2-l-n b{display:block;font-size:.86rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.f2-loja .f2-l-v{text-align:right;}
+.f2-loja .f2-l-v b{font-size:.88rem;font-variant-numeric:tabular-nums;}
+.f2-s-bar span{position:absolute;left:0;top:0;bottom:0;background:var(--accent);opacity:.5;border-radius:6px;}
+.f2-s-bar span.bom{background:var(--ok);opacity:.85;}
+.f2-s-bar span.fraco{background:var(--danger);opacity:.65;}
+.f2-s-bar i{position:absolute;left:50%;top:-2px;bottom:-2px;width:2px;background:var(--text);opacity:.4;}
+.f2-bom{color:var(--ok);}
+.f2-fraco{color:var(--danger);}
+.f2-veredito{margin:2px 2px 8px;font-size:.86rem;}
+.f2-fora{display:block;margin:4px 2px 0;font-size:.8rem;color:var(--muted);cursor:pointer;}
+.f2-tudo{margin-top:12px;border-top:1px solid var(--border);padding-top:6px;}
+.f2-tudo > summary{cursor:pointer;font-weight:700;padding:8px 0;}
+.f2-linha{font-size:.84rem;margin:4px 2px;}
+.par-nomes{border-bottom:1px solid var(--border);padding:9px 0;}
+.par-nomes:last-of-type{border-bottom:0;}
+.par-nomes .par-n{margin-bottom:3px;}
+.par-nomes .par-n b{display:block;font-size:.88rem;}
+.par-nomes .par-n small{color:var(--muted);font-size:.74rem;}
+.par-nomes u{text-decoration:none;background:var(--warn-bg);color:var(--warn);border-radius:4px;padding:0 2px;}
+.par-nomes .pill-btns{margin-top:6px;flex-wrap:wrap;}
+.cod-gemeo{margin:4px 0 8px;}
+.cod-gemeo .gem-row{padding:7px 0;border-bottom:1px dashed var(--border);cursor:pointer;}
+.cod-gemeo .gem-row:last-of-type{border-bottom:0;}
+.cod-gemeo small{display:block;margin-top:6px;}
+</style>
 </head>
 <body>
 <header>
@@ -961,14 +1003,14 @@ section#presenca .pill-btns .pill{font-size:.7rem;padding:8px 0;letter-spacing:-
   <section id="fichas" class="view">
     <div class="card">
       <h2>Ficha do conferente</h2>
-      <p class="hint">Junta numa tela só: cadastro, produtividade do robô, erros, presença, atrasos, setores e convites de viagem. A nota (0 a 100) mistura itens/hora (60%), presença (25%) e erros (15%). Itens/hora e erros contam só as drogarias; supermercado aparece à parte e não entra na nota.</p>
+      <p class="hint">Toque no nome: a ficha mostra onde a pessoa conta, em que setor rende mais, se é melhor no peça a peça ou multiplicando e quantos erros ela costuma ter por loja. Um dia ruim de erros aparece separado e não entra na conta nem na nota. A nota (0 a 100) mistura itens/hora (60%), presença (25%) e erros (15%), só de drogarias.</p>
       <div class="busca-robo"><span class="lupa" aria-hidden="true">🔍</span>
         <input type="text" inputmode="search" id="buscaFicha" placeholder="Pesquisar nome" autocomplete="off" oninput="renderFichas()"></div>
       <div class="row">
         <div><label>Mostrar</label><select id="filtroFicha" class="full" onchange="renderFichas()">
           <option value="todos">Todos</option><option value="clt">Só CLT</option><option value="fl">Só freelancers</option><option value="dev">🌱 Em desenvolvimento</option><option value="deslig">Desligados</option></select></div>
         <div><label>Ordenar por</label><select id="ordemFicha" class="full" onchange="renderFichas()">
-          <option value="nota">Nota</option><option value="ih">Itens/hora</option><option value="erros">Mais erros</option><option value="faltas">Mais faltas</option><option value="atrasos">Mais atrasos</option><option value="nome">Nome (A-Z)</option></select></div>
+          <option value="nota">Nota</option><option value="ih">Itens/hora</option><option value="erros">Mais erros por loja</option><option value="faltas">Mais faltas</option><option value="atrasos">Mais atrasos</option><option value="nome">Nome (A-Z)</option></select></div>
       </div>
     </div>
     <div id="fichaAberta"></div>
@@ -1033,6 +1075,7 @@ section#presenca .pill-btns .pill{font-size:.7rem;padding:8px 0;letter-spacing:-
       <div class="row" style="gap:8px;margin-top:8px"><input type="search" id="buscaQuadro" class="full" placeholder="🔍 Pesquisar nome" style="flex:2" oninput="renderQuadro()">
         <select id="filtroQuadro" style="flex:1" onchange="renderQuadro()"><option value="ativos">Ativos</option><option value="deslig">Desligados</option><option value="todos">Todos</option></select></div>
     </div>
+    <div class="card" id="nomesParecidos" hidden></div>
     <div class="card" id="listaQuadro"></div>
   </section>
   <section id="viagemres" class="view"><div id="resViagem"></div></section>
@@ -1850,6 +1893,7 @@ const ativoCad = p => !!p && !p.afastado && !p.desligado;
 let cadIdx = null, cadIdxChave = '';
 function cadastroPessoa(nome){
   if(!nome) return null;
+  nome = nomeUnido(nome);
   const chave = [db.clt.length, db.fl.length, (db.rj||[]).length, db.clt.filter(p=>p.desligado).length + db.fl.filter(p=>p.desligado).length, ((typeof niveis !== 'undefined' && niveis.nivelI) || []).length].join('|');
   if(!cadIdx || cadIdxChave !== chave){ cadIdx = new Map(); cadIdxChave = chave; }
   const k = normalizarNome(nome);
@@ -1974,7 +2018,8 @@ function importarPlanilha(){
         else if(key==='FREELANCE') novo.fl = parsePessoas(aoa, 'fl');
         else if(key==='RJ') novo.rj = parsePessoas(aoa, 'rj');
         else if(key==='DESLIGADOS') novo._desl = aoa.slice(1).filter(l=>l && l[0]).map(l=>({nome:String(l[0]).replace(/\s+/g,' ').trim().toUpperCase(), era:String(l[1]||'').toUpperCase(), data:String(l[2]||'')}));
-        else if(/^COORDENADOR/.test(normalizarNome(key))) novo.coord = aoa.slice(1).map(l=>String((l||[])[0]||'').replace(/\s+/g,' ').trim().toUpperCase()).filter(Boolean);
+        else if(/^COORDENADOR/.test(normalizarNome(key))){ novo.coord = aoa.slice(1).map(l=>String((l||[])[0]||'').replace(/\s+/g,' ').trim().toUpperCase()).filter(Boolean);
+          novo._genCoord = {}; aoa.slice(1).forEach(l=>{ const n = String((l||[])[0]||'').replace(/\s+/g,' ').trim(), g = String((l||[])[1]||'').trim().toUpperCase(); if(n && /^[FM]/.test(g)) novo._genCoord[normalizarNome(n)] = /^F/.test(g) ? 'FEMININO' : 'MASCULINO'; }); }
       });
       // coordenadores marcados no app continuam (soma com a aba COORDENADORES da planilha); ignorados também
       novo.coord = [...new Set([...(novo.coord || []), ...(db.coord || []).map(n=>String(n).toUpperCase())])];
@@ -1996,8 +2041,17 @@ function importarPlanilha(){
         const ja = novo[t].find(x=>normalizarNome(x.nome) === normalizarNome(p.nome));
         if(ja){ ja.desligado = true; ja.desligadoEm = p.desligadoEm || ''; } else novo[t].push(Object.assign({}, p, {desligado:true}));
       });
+      // gênero dos coordenadores, nomes unidos e "não são a mesma pessoa" continuam; nome unido que voltou pela planilha vira o certo
+      novo.coordGen = Object.assign({}, db.coordGen || {}, novo._genCoord || {}); delete novo._genCoord;
+      novo.unir = db.unir || {}; novo.naoUnir = db.naoUnir || [];
+      ['clt', 'fl', 'rj'].forEach(t=>{ novo[t] = novo[t].filter(p=>{
+        const u = novo.unir[normalizarNome(p.nome)]; if(!u) return true;
+        const alvo = [...novo.clt, ...novo.fl, ...novo.rj].find(q=>normalizarNome(q.nome) === normalizarNome(u.para));
+        if(!alvo){ p.nome = u.para; return true; }
+        ['genero', 'whats', 'endereco', 'bairro', 'cidade', 'obs'].forEach(c=>{ if(!alvo[c] && p[c]) alvo[c] = p[c]; });
+        return false; }); });
       db = novo;
-      saveDB(db);
+      saveDB(db); limparCachesNomes();
       ultimaEscala = null; salvarUltimaEscala(); renderEscala();
       msg.innerHTML = `<div class="msg ok">Importado: ${db.clt.length} CLT, ${db.fl.length} freelancers, ${db.rj.length} RJ${(db.coord||[]).length ? `, ${db.coord.length} coordenador(es)` : ''}.</div>`;
       renderEquipe();
@@ -2155,7 +2209,7 @@ async function baixarCadastro(){
     db.fl.filter(x=>!x.desligado).map(x=>[x.nome, x.genero||'', x.afastado ? 'AFASTADO' : '', '', pref(x), x.whats||'', ...extras(x)]), true);
   aba('RJ', ['NOME','FUNÇÃO','GENERO','AFASTADO','','WHATSAPP', ...cabExtras],
     db.rj.map(x=>[x.nome, rotuloNivelCad(x.nivel), x.genero||'', x.afastado ? 'AFASTADO' : '', '', x.whats||'', ...extras(x)]));
-  if((db.coord||[]).length) aba('COORDENADORES', ['COORDENADOR'], db.coord.map(n=>[n]));
+  if((db.coord||[]).length) aba('COORDENADORES', ['COORDENADOR', 'GENERO'], db.coord.map(n=>[n, generoCoord(n)]));
   const desl = [...db.clt.filter(x=>x.desligado).map(x=>[x.nome, rotuloNivelCad(x.nivel), x.desligadoEm || '']), ...db.fl.filter(x=>x.desligado).map(x=>[x.nome, 'FREELANCE', x.desligadoEm || ''])];
   if(desl.length) aba('DESLIGADOS', ['NOME','ERA','DATA DO DESLIGAMENTO'], desl);
   await salvarExcel(wb, `Cadastro da equipe - ${hojeBR().replace(/\//g,'.')}.xlsx`);
@@ -4616,12 +4670,12 @@ function estatisticasHistorico(){
   const est = {};
   historicoAtivo().slice().sort((a,b)=>dataParaChave(a.data)-dataParaChave(b.data)).forEach(r=>{
     const setorDe = {};
-    Object.entries(r.setores || {}).forEach(([s, nomes])=> (nomes||[]).forEach(n=>{ const k = normalizarNome(n); (setorDe[k] = setorDe[k] || []).push(s); }));
+    Object.entries(r.setores || {}).forEach(([s, nomes])=> (nomes||[]).forEach(n=>{ const k = normalizarNome(nomeUnido(n)); (setorDe[k] = setorDe[k] || []).push(s); }));
     (r.pessoas || []).forEach(p=>{
       if(p.coordenador) return;
-      const k = normalizarNome(p.nome);
-      const e = est[k] || (est[k] = {chave:k, nome:p.nome, lojas:0, presente:0, falta:0, atestado:0, transferido:0, outros:0, atrasos:0, minAtraso:0, setores:{}, registros:[]});
-      e.nome = p.nome; e.lojas++;
+      const nm = nomeUnido(p.nome), k = normalizarNome(nm);
+      const e = est[k] || (est[k] = {chave:k, nome:nm, lojas:0, presente:0, falta:0, atestado:0, transferido:0, outros:0, atrasos:0, minAtraso:0, setores:{}, registros:[]});
+      e.nome = nm; e.lojas++;
       if(p.presenca==='presente' && p.atraso){ e.atrasos++; e.minAtraso += p.atraso; }
       if(p.presenca==='presente') e.presente++;
       else if(p.presenca==='falta') e.falta++;
@@ -6186,7 +6240,7 @@ function pessoasDoNivel(nv){
   return base.filter(p=>ativoCad(p)).map(p=>{
     const ind = indicadoresDe(p.nome);
     return {nome:p.nome, nv, gen:String(p.genero || '').slice(0,1).toUpperCase(), ih:ind.ih || 0, lojas:ind.lojasRobo || 0,
-      erroLoja: ind.lojasComRel ? (ind.erros || 0) / ind.lojasComRel : null, precisao: ind.lojasComRel ? ind.precisao : null,
+      erroLoja: ind.lojasComRel ? (ind.errosMedia ?? ((ind.erros || 0) / ind.lojasComRel)) : null, precisao: ind.lojasComRel ? ind.precisao : null,
       nota:ind.nota, faltas:(ind.faltas || 0) + (ind.atestados || 0), escaladas:ind.lojasHist || 0, pref:p.prioridade, ultima:ind.ultima || '', recente:ind.recente || null,
       conv:respostasConvite(p.nome, ind), st:niveis.status[normalizarNome(p.nome)] || ''};
   }).sort(ordenarNiveis);
@@ -6292,6 +6346,7 @@ function foraDoCadastro(){
   const add = (nome, data, origem, estag) => {
     if(!nome || /TREINAMENTO|^COLETOR/i.test(nome)) return;
     const k = normalizarNome(nome);
+    if((db.unir || {})[k]) return;   // nome que foi unido a outro (escrito errado)
     if(!visto[k] && (kc.has(k) || ign.has(k) || ehCoordenadorCadastro(nome) || cad.some(c=>mesmoNomeFlex(c, nome) || mesmaPessoaTokens(c, nome)))) return;
     const v = visto[k] || (visto[k] = {nome, ids:new Set(), ultima:'', d:0, origem:new Set(), estag:false});
     v.ids.add(origem + data); v.origem.add(origem); if(estag) v.estag = true;
@@ -6304,7 +6359,7 @@ function foraDoCadastro(){
 function linhaFora(v){
   const det = [v.ind.ih ? `<b>${fmtN(v.ind.ih)} itens/h</b>` : '', `apareceu em ${v.lojas} loja(s)`, v.ultima ? 'última ' + String(v.ultima).slice(0, 5) : '', v.estag ? 'era estagiário(a)' : '', [...v.origem].join(' e ')].filter(Boolean).join(' · ');
   return `<div class="pessoa-row"><span class="pessoa-nome"><b>${esc(v.nome)}</b><small class="hist">${det}</small></span>
-    <span class="pill-btns"><button class="pill presente" type="button" data-fora-add="${esc(v.nome)}" data-fora-nv="${v.estag ? 'ES' : ''}">+ Adicionar</button><button class="pill" type="button" data-fora-ign="${esc(v.nome)}">Ignorar</button></span></div>`;
+    <span class="pill-btns"><button class="pill presente" type="button" data-fora-add="${esc(v.nome)}" data-fora-nv="${v.estag ? 'ES' : ''}">+ Adicionar</button><button class="pill falta" type="button" data-fora-desl="${esc(v.nome)}" title="Cadastrar já como desligado(a)">Desligar</button><button class="pill" type="button" data-fora-ign="${esc(v.nome)}">Ignorar</button></span></div>`;
 }
 // 🔎 Quem chamar agora: quem ainda não foi chamado, da categoria e do gênero que faltam, pela produtividade
 let chamarNv = null, chamarGen = null;
@@ -6370,11 +6425,11 @@ function renderNiveis(){
   }
   if(abaNivel === 'NV'){
     const fora = foraDoCadastro();
-    h += `<p class="hint" style="margin:8px 2px">${fora.length} pessoa(s) que apareceram nas lojas (robô ou Presença) e não estão no cadastro. Toque em + Adicionar e escolha a categoria (Conferente, Estagiário, Freelance ou Coordenador(a)). Ignorar é para gente de outra regional.</p>`;
+    h += `<p class="hint" style="margin:8px 2px">${fora.length} pessoa(s) que apareceram nas lojas (robô ou Presença) e não estão no cadastro. Toque em + Adicionar e escolha a categoria (Conferente, Estagiário, Freelance ou Coordenador(a)). <b>Desligar</b> = cadastra já como desligado(a) da empresa. Ignorar é para gente de outra regional. Nome escrito errado de alguém do cadastro? Una em Gestão › Quadro da equipe › 🔗 Nomes parecidos.</p>`;
     h += fora.length ? fora.map(linhaFora).join('') : '<p class="hint">Todo mundo das lojas já está no cadastro. 👍</p>';
     const ig = [...ignorados()].filter(k=>!cadastroPessoa(k) && !ehCoordenadorExato(k)).sort();
     if(ig.length) h += `<details class="card via-det" style="margin-top:12px"><summary><b>🙈 Ignorados (${ig.length})</b></summary><p class="hint" style="margin-top:0">Quem você ignorou antes. Classifique (ex.: coordenador) ou volte para a lista.</p>` +
-      ig.map(k=>`<div class="pessoa-row"><span class="pessoa-nome"><b>${esc(k)}</b></span><span class="pill-btns"><button class="pill presente" type="button" data-fora-add="${esc(k)}" data-fora-nv="">Classificar</button><button class="pill" type="button" data-fora-voltar="${esc(k)}">Voltar à lista</button></span></div>`).join('') + '</details>';
+      ig.map(k=>`<div class="pessoa-row"><span class="pessoa-nome"><b>${esc(k)}</b></span><span class="pill-btns"><button class="pill presente" type="button" data-fora-add="${esc(k)}" data-fora-nv="">Classificar</button><button class="pill falta" type="button" data-fora-desl="${esc(k)}">Desligar</button><button class="pill" type="button" data-fora-voltar="${esc(k)}">Voltar à lista</button></span></div>`).join('') + '</details>';
     div.innerHTML = h; return;
   }
   if(abaNivel === 'AG'){
@@ -6412,6 +6467,7 @@ document.addEventListener('click', e=>{
   const s = e.target.closest('[data-nivel-st]'); if(s){ marcarNivel(s.dataset.nome, s.dataset.nivelSt, s.dataset.nv); return; }
   const ed = e.target.closest('[data-nivel-editar]'); if(ed){ editarPessoaNivel(ed.dataset.nivelEditar); return; }
   const fa = e.target.closest('[data-fora-add]'); if(fa){ editarPessoaNivel(null, fa.dataset.foraAdd, fa.dataset.foraNv || ''); return; }
+  const fd = e.target.closest('[data-fora-desl]'); if(fd){ editarPessoaNivel(null, fd.dataset.foraDesl, '', true); return; }
   const fi = e.target.closest('[data-fora-ign]'); if(fi){ db.ignorar = [...new Set([...(db.ignorar || []), normalizarNome(fi.dataset.foraIgn)])]; saveDB(db); renderNiveis(); toast(fi.dataset.foraIgn + ': foi para "Ignorados" (no fim da lista dá para classificar depois).'); return; }
   const fv = e.target.closest('[data-fora-voltar]'); if(fv){ const k = normalizarNome(fv.dataset.foraVoltar); db.ignorar = (db.ignorar || []).filter(x=>x !== k);
     if(niveis.ignorar){ niveis.ignorar = niveis.ignorar.filter(x=>x !== k); salvarNiveis(); } saveDB(db); renderNiveis(); return; }
@@ -6434,16 +6490,24 @@ function nivelAtualDe(nome){
   const c = db.clt.find(p=>normalizarNome(p.nome) === k); if(c) return c.nivel || 'I';
   return db.fl.some(p=>normalizarNome(p.nome) === k) ? 'FL' : '';
 }
-function editarPessoaNivel(nome, preNome, preNivel){
+// gênero do coordenador(a): fica em db.coordGen (a lista de coordenadores é só de nomes)
+function generoCoord(nome){
+  const g = db.coordGen || {}, k = normalizarNome(nome);
+  if(g[k]) return g[k];
+  const alt = Object.keys(g).find(x=>mesmoNomeFlex(x, k));
+  return alt ? g[alt] : '';
+}
+function editarPessoaNivel(nome, preNome, preNivel, preDesl){
   const novo = !nome, k0 = normalizarNome(nome || '');
   const cad = novo ? null : cadastroDe(nome);
-  const nv0 = novo ? (preNivel || (['OK','AG','NV'].includes(abaNivel) ? 'I' : abaNivel)) : nivelAtualDe(nome);
-  const gen0 = cad ? String(cad.genero || '').slice(0,1).toUpperCase() : '';
+  const nv0 = novo ? (preNivel || (preDesl ? 'FL' : ['OK','AG','NV'].includes(abaNivel) ? 'I' : abaNivel)) : nivelAtualDe(nome);
+  const gen0 = cad ? String(cad.genero || '').slice(0,1).toUpperCase() : (!novo && ehCoordenadorExato(nome) ? String(generoCoord(nome)).slice(0,1).toUpperCase() : '');
   const ops = [['IV','Conferente IV'],['III','Conferente III'],['II','Conferente II'],['I','Conferente I'],['ES','Estagiário'],['FL','Freelance'],['CO','Coordenador(a)']];
   const box = abrirFolha(novo ? '+ Adicionar pessoa' : `✏️ ${esc(nome)}`, `
     ${novo ? `<label>Nome completo</label><input type="text" id="edNome" class="full" value="${esc(preNome || '')}" placeholder="Ex.: INGRID MARTINS SILVA DE PAULA">` : ''}
     <label>Categoria</label><select id="edNivel" class="full">${ops.map(([v, r])=>`<option value="${v}" ${v === nv0 ? 'selected' : ''}>${r}</option>`).join('')}</select>
     <label>Gênero</label><select id="edGen" class="full"><option value="">—</option><option value="F" ${gen0 === 'F' ? 'selected' : ''}>Feminino</option><option value="M" ${gen0 === 'M' ? 'selected' : ''}>Masculino</option></select>
+    ${novo ? `<label class="checklist" style="margin-top:12px"><input type="checkbox" id="edDesl" ${preDesl ? 'checked' : ''}> Já foi <b>desligado(a)</b> da empresa</label><p class="hint" style="margin:2px 0 0">Marcado, a pessoa entra no cadastro já como desligada: sai da lista "sem cadastro", não aparece na escala nem no Por nível, e as lojas que contou continuam no histórico.</p>` : ''}
     <p class="hint">Muda no cadastro da equipe (Viagem › Equipe) e vale para as próximas escalas. Coordenador(a) não entra na escala nem na produtividade da equipe.</p>`, 'Salvar', b=>{
     const nomeF = novo ? String(b.querySelector('#edNome').value || '').replace(/\s+/g, ' ').trim().toUpperCase() : nome;
     if(!nomeF || nomeF.length < 3) return 'Digite o nome.';
@@ -6451,16 +6515,19 @@ function editarPessoaNivel(nome, preNome, preNivel){
     if(novo && (cadastroDe(nomeF) || ehCoordenadorExato(nomeF) || db.rj.some(p=>normalizarNome(p.nome) === k))) return 'Essa pessoa já está no cadastro. Ache o nome em Gestão › Quadro da equipe e toque em ✏️ Categoria.';
     const nv = b.querySelector('#edNivel').value, g = b.querySelector('#edGen').value;
     const genero = g === 'F' ? 'FEMININO' : g === 'M' ? 'MASCULINO' : '';
+    const desl = novo && !!(b.querySelector('#edDesl') || {}).checked;
+    if(desl && nv === 'CO') return 'Coordenador(a) não tem desligar. Escolha a categoria que a pessoa tinha (ex.: Freelance).';
     // tira de onde estava
     let base = null;
     const ic = db.clt.findIndex(p=>normalizarNome(p.nome) === k); if(ic >= 0) base = db.clt.splice(ic, 1)[0];
     const ifl = db.fl.findIndex(p=>normalizarNome(p.nome) === k); if(ifl >= 0) base = Object.assign({}, db.fl.splice(ifl, 1)[0], base || {});
     base = base || {nome:nomeF, afastado:false, prioridade:99};
-    base.genero = genero || base.genero || '';
+    base.genero = genero || base.genero || (db.coordGen || {})[k] || '';
     delete base.novo;
+    if(desl){ base.desligado = true; base.desligadoEm = hojeBR(); }
     // coordenador(a): sai da equipe e entra na lista de coordenadores; quem deixa de ser coordenador sai dela
     db.coord = (db.coord || []).filter(c=>{ const n = normalizarNome(c); return !(n === k || mesmoNomeFlex(n, k)); });
-    if(nv === 'CO') db.coord.push(nomeF);
+    if(nv === 'CO'){ db.coord.push(nomeF); const gc = genero || base.genero || ''; if(gc){ db.coordGen = Object.assign({}, db.coordGen || {}); db.coordGen[k] = gc; } }
     else if(nv === 'FL'){ delete base.nivel; db.fl.push(base); } else { base.nivel = nv; db.clt.push(base); }
     db.ignorar = (db.ignorar || []).filter(x=>x !== k);
     // lista colada do Conferente I acompanha a mudança
@@ -6473,16 +6540,196 @@ function editarPessoaNivel(nome, preNome, preNivel){
     cadIdx = null; try{ renderEquipe(); renderQuadro(); }catch(e){}
     if(novo && !preNome) abaNivel = nv;
     renderNiveis();
-    toast(`${nomeF}: ${ops.find(o=>o[0] === nv)[1]}${genero ? ' · ' + genero.toLowerCase() : ''}.`);
+    toast(`${nomeF}: ${ops.find(o=>o[0] === nv)[1]}${genero ? ' · ' + genero.toLowerCase() : ''}${desl ? ' · desligado(a)' : ''}.`);
   });
   if(novo) setTimeout(()=>{ const i = box.querySelector('#edNome'); if(i) i.focus(); }, 50);
+}
+/* ---- 🔗 Nomes parecidos (02/12): a mesma pessoa escrita de dois jeitos (ex.: FLAVIO FRANCISCO BRITO BARBA × BORBA).
+   Só o criador une; vai junto do cadastro (db.unir) e vale para os colegas. O nome que sai vira apelido do que fica:
+   lojas do robô, erros, presença, setores e avaliações somam numa ficha só. "Separar" desfaz. ---- */
+let parecidosCache = null, parecidosChave = '', parecidosAberto = null;
+function limparCachesNomes(){
+  cadIdx = null; nomesConhecidosCache = null; indCache = null; cacheInd = null; parecidosCache = null;
+  try{ cachePapeis = null; perfisIdx = null; fichaPerfCache = null; }catch(e){}
+}
+// distância de letras entre duas palavras (para no "max")
+function difLetras(a, b, max){
+  if(a === b) return 0;
+  const la = a.length, lb = b.length; if(Math.abs(la - lb) > max) return max + 1;
+  let prev = Array.from({length: lb + 1}, (_, j)=>j);
+  for(let i = 1; i <= la; i++){
+    const cur = [i]; let menor = i;
+    for(let j = 1; j <= lb; j++){ cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); if(cur[j] < menor) menor = cur[j]; }
+    if(menor > max) return max + 1;
+    prev = cur;
+  }
+  return prev[lb];
+}
+// 'letra' = 1 ou 2 letras trocadas/faltando · 'falta' = um nome do meio a mais · 'igual' = só DE/DA/DOS de diferença
+function nomesParecidos(a, b){
+  const ta = tokensNome(a), tb = tokensNome(b);
+  if(ta.length < 2 || tb.length < 2) return null;
+  if(ta.join(' ') === tb.join(' ')) return {tipo:'igual'};
+  if(ta.length === tb.length){
+    let dif = 0, letras = 0, idx = -1;
+    for(let i = 0; i < ta.length; i++){
+      if(ta[i] === tb[i]) continue;
+      if(Math.min(ta[i].length, tb[i].length) < 3) return null;
+      const lim = Math.min(ta[i].length, tb[i].length) >= 7 ? 2 : 1;
+      const d = difLetras(ta[i], tb[i], lim); if(d > lim) return null;
+      dif++; letras += d; idx = i;
+    }
+    if(!dif || dif > 2 || letras > 2) return null;
+    if(ta.length === 2 && (dif === 2 || idx === 0)) return null;   // "MARIA SILVA" × "MARIO SILVA": nome curto demais para dizer
+    return {tipo:'letra'};
+  }
+  if(Math.abs(ta.length - tb.length) === 1 && ta[0] === tb[0] && ta[ta.length - 1] === tb[tb.length - 1] && mesmaPessoaTokens(a, b)) return {tipo:'falta'};
+  return null;
+}
+function poolNomesUnir(){
+  const m = new Map(), u = db.unir || {};
+  const add = (nome, info)=>{ const k = normalizarNome(nome); if(!k || m.has(k) || u[k] || ehCoordenadorExato(nome)) return; m.set(k, Object.assign({nome, k}, info)); };
+  [...db.clt.map(p=>[p, 'clt']), ...db.fl.map(p=>[p, 'fl']), ...(db.rj || []).map(p=>[p, 'rj'])].forEach(([p, t])=>add(p.nome, {cad:p, tipo:t}));
+  try{ foraDoCadastro().forEach(v=>add(v.nome, {cad:null, tipo:'fora', lojasFora:v.lojas, ultimaFora:v.ultima})); }catch(e){}
+  return [...m.values()];
+}
+function paresParecidos(){
+  const chave = [db.clt.length, db.fl.length, (db.rj || []).length, db.clt.filter(p=>p.desligado).length + db.fl.filter(p=>p.desligado).length, Object.keys(db.unir || {}).length, (db.naoUnir || []).length, robo.pessoas.length, robo.atualizadoEm || 0, historico.length].join('|');
+  if(parecidosCache && parecidosChave === chave) return parecidosCache;
+  const pool = poolNomesUnir(), grupos = new Map();
+  pool.forEach(x=>{ const t = tokensNome(x.nome); if(t.length < 2) return; [t[0], '#' + t[t.length - 1]].forEach(g=>{ if(!grupos.has(g)) grupos.set(g, []); grupos.get(g).push(x); }); });
+  const nao = new Set(db.naoUnir || []), vistos = new Set(), pares = [];
+  grupos.forEach(xs=>{ if(xs.length > 400) return;
+    for(let i = 0; i < xs.length; i++) for(let j = i + 1; j < xs.length; j++){
+      const a = xs[i], b = xs[j], pk = [a.k, b.k].sort().join('|');
+      if(vistos.has(pk)) continue; vistos.add(pk);
+      if(nao.has(pk)) continue;
+      const r = nomesParecidos(a.nome, b.nome); if(!r) continue;
+      const ia = infoNomeUnir(a), ib = infoNomeUnir(b);
+      const [fica, sai] = ib.score > ia.score ? [b, a] : [a, b];
+      pares.push({fica, sai, iFica: fica === a ? ia : ib, iSai: sai === a ? ia : ib, tipo:r.tipo, pk});
+    } });
+  pares.sort((x, y)=>(y.iFica.lojas + y.iSai.lojas) - (x.iFica.lojas + x.iSai.lojas));
+  parecidosCache = pares; parecidosChave = chave;
+  return pares;
+}
+function infoNomeUnir(x){
+  const ind = indicadoresDe(x.nome), c = x.cad;
+  const lojas = Math.max(ind.lojasRobo || 0, ind.lojasHist || 0, x.lojasFora || 0);
+  const ult = ind.ultima || x.ultimaFora || '';
+  const det = [x.tipo === 'fora' ? 'fora do cadastro' : x.tipo === 'fl' ? 'Freelance' : x.tipo === 'rj' ? 'RJ' : (rotuloNivelCad(c && c.nivel) || 'CLT').replace('CONFERENTE', 'Conferente').replace('ESTAGIÁRIO', 'Estagiário'),
+    c ? ((c.genero || '').slice(0, 1) || 'sem gênero') : '', ind.ih ? fmtN(ind.ih) + ' itens/h' : '', lojas ? lojas + ' loja(s)' : 'sem lojas', ult ? 'última ' + String(ult).slice(0, 5) : '',
+    c && c.desligado ? 'desligado(a)' : ''].filter(Boolean).join(' · ');
+  return {lojas, det, score:(c ? 1000 : 0) + (c && !c.desligado ? 100 : 0) + lojas * 2 + (c && c.genero ? 3 : 0) + (c && c.whats ? 3 : 0) + (dataParaChave(ult) || 0) / 1e9};
+}
+// palavras que mudam de um nome para o outro ficam marcadas
+function nomeMarcado(nome, outro){
+  const to = new Set(tokensNome(outro));
+  return String(nome).split(/\s+/).map(w=>{ const k = normalizarNome(w); return LIGA_NOME.has(k) || to.has(k) ? esc(w) : `<u>${esc(w)}</u>`; }).join(' ');
+}
+function htmlParNomes(par){
+  return `<div class="par-nomes">
+    <div class="par-n"><b>${nomeMarcado(par.fica.nome, par.sai.nome)}</b><small>${par.iFica.det}</small></div>
+    <div class="par-n"><b>${nomeMarcado(par.sai.nome, par.fica.nome)}</b><small>${par.iSai.det}</small></div>
+    <div class="pill-btns"><button class="pill presente" type="button" data-unir-de="${esc(par.sai.nome)}" data-unir-para="${esc(par.fica.nome)}">🔗 Unir (fica o 1º)</button><button class="pill" type="button" data-unir-de="${esc(par.fica.nome)}" data-unir-para="${esc(par.sai.nome)}">Fica o 2º</button><button class="pill" type="button" data-nao-unir="${esc(par.pk)}">São pessoas diferentes</button></div></div>`;
+}
+function renderNomesParecidos(){
+  const div = document.getElementById('nomesParecidos'); if(!div) return;
+  if(!souCriador()){ div.hidden = true; div.innerHTML = ''; return; }
+  div.hidden = false;
+  const pares = paresParecidos(), unidos = Object.entries(db.unir || {});
+  const aberto = parecidosAberto === null ? pares.length > 0 : parecidosAberto;
+  div.innerHTML = `<button class="secao-toggle ${aberto ? 'aberta' : ''}" type="button" onclick="parecidosAberto=${aberto ? 'false' : 'true'};renderNomesParecidos()"><span class="seta">▶</span> 🔗 Nomes parecidos <small>(${pares.length ? pares.length + ' para conferir' : 'nenhum'}${unidos.length ? ' · ' + unidos.length + ' já unido(s)' : ''})</small></button>
+    ${!aberto ? '' : `<p class="hint" style="margin:6px 2px">Pode ser a mesma pessoa escrita de dois jeitos (uma letra trocada, um nome do meio a menos). <b>Unir</b> junta as duas numa ficha só: lojas, erros, presença e setores somam, e o nome que sai deixa o cadastro (o que faltar nele, como gênero e WhatsApp, passa para o que fica). Vale para os outros coordenadores. Dá para separar depois.</p>
+    ${pares.slice(0, 40).map(htmlParNomes).join('') || '<p class="hint">Nenhum nome parecido para conferir. 👍</p>'}
+    ${pares.length > 40 ? `<p class="hint">Mostrando 40 de ${pares.length}.</p>` : ''}
+    <div class="acoes"><button class="btn small secondary" type="button" onclick="unirManual()">🔗 Unir outros dois nomes</button></div>
+    ${unidos.length ? `<details class="via-det" style="margin-top:8px"><summary><b>Já unidos (${unidos.length})</b></summary>${unidos.map(([k, u])=>`<div class="pessoa-row"><span class="pessoa-nome"><b>${esc(u.de || k)}</b><small class="hist">virou ${esc(u.para)}${u.em ? ' · em ' + esc(u.em) : ''}</small></span><span class="pill-btns"><button class="pill" type="button" data-separar="${esc(k)}">Separar</button></span></div>`).join('')}</details>` : ''}`}`;
+}
+document.addEventListener('click', e=>{
+  const u = e.target.closest('[data-unir-de]');
+  if(u){ const de = u.dataset.unirDe, para = u.dataset.unirPara;
+    if(confirm(`Unir as duas fichas?\n\nFica: ${para}\nSai: ${de}\n\nAs lojas, erros, presença e setores de "${de}" passam para "${para}", e "${de}" sai do cadastro. Dá para separar depois em "Já unidos".`)) unirPessoas(de, para);
+    return; }
+  const n = e.target.closest('[data-nao-unir]');
+  if(n){ db.naoUnir = [...new Set([...(db.naoUnir || []), n.dataset.naoUnir])]; saveDB(db); parecidosCache = null; renderNomesParecidos(); toast('Certo: não aparecem mais como parecidos.'); return; }
+  const sp = e.target.closest('[data-separar]');
+  if(sp){ separarPessoas(sp.dataset.separar); return; }
+});
+function unirPessoas(de, para){
+  if(!souCriador()) return false;
+  const kd = normalizarNome(de), kp = normalizarNome(para);
+  if(!kd || !kp || kd === kp) return false;
+  if(ehCoordenadorExato(de) || ehCoordenadorExato(para)){ toast('Coordenador(a) não entra na união de nomes.'); return false; }
+  let tirado = null, tipoTirado = '';
+  ['clt', 'fl', 'rj'].forEach(t=>{ if(tirado) return; const i = (db[t] || []).findIndex(p=>normalizarNome(p.nome) === kd); if(i >= 0){ tirado = db[t].splice(i, 1)[0]; tipoTirado = t; } });
+  let alvo = null;
+  ['clt', 'fl', 'rj'].forEach(t=>{ if(!alvo) alvo = (db[t] || []).find(p=>normalizarNome(p.nome) === kp) || null; });
+  const criou = !alvo && !!tirado;   // o nome certo estava fora do cadastro: entra com os dados do outro
+  if(!alvo && tirado){ alvo = Object.assign({}, tirado, {nome:String(para).replace(/\s+/g, ' ').trim().toUpperCase()}); db[tipoTirado].push(alvo); }
+  else if(alvo && tirado){
+    ['genero', 'whats', 'endereco', 'bairro', 'cidade', 'obs'].forEach(c=>{ if(!alvo[c] && tirado[c]) alvo[c] = tirado[c]; });
+    if((alvo.prioridade === 99 || alvo.prioridade === undefined) && tirado.prioridade !== undefined && tirado.prioridade !== 99) alvo.prioridade = tirado.prioridade;
+  }
+  const nomePara = alvo ? alvo.nome : String(para).toUpperCase();
+  db.unir = Object.assign({}, db.unir || {});
+  Object.keys(db.unir).forEach(k=>{ if(normalizarNome(db.unir[k].para) === kd) db.unir[k] = Object.assign({}, db.unir[k], {para:nomePara}); });
+  delete db.unir[kp];
+  db.unir[kd] = {de:String(de).toUpperCase(), para:nomePara, em:hojeBR(), cad:tirado, tipo:tipoTirado, criou};
+  db.ignorar = (db.ignorar || []).filter(x=>x !== kd);
+  // Por nível, lista do Conferente I, escala e plano de desenvolvimento acompanham
+  try{
+    let mudouNiv = false;
+    ['status', 'em', 'envio', 'prazo'].forEach(c=>{ const o = niveis[c]; if(o && o[kd] !== undefined){ if(o[kp] === undefined) o[kp] = o[kd]; delete o[kd]; mudouNiv = true; } });
+    if(Array.isArray(niveis.nivelI) && niveis.nivelI.some(n=>normalizarNome(n) === kd)){ niveis.nivelI = [...new Set(niveis.nivelI.map(n=>normalizarNome(n) === kd ? nomePara : n))]; mudouNiv = true; }
+    if(mudouNiv) salvarNiveis();
+    if(ultimaEscala && tirado && alvo){ let m = false;
+      ['selecionados', 'freelancers'].forEach(c=>{ const i = ultimaEscala[c].indexOf(tirado); if(i >= 0){ m = true; if(ultimaEscala[c].includes(alvo)) ultimaEscala[c].splice(i, 1); else ultimaEscala[c][i] = alvo; } });
+      if(m) salvarUltimaEscala(); }
+    if(robo.desenv && Array.isArray(robo.desenv.lista) && robo.desenv.lista.some(x=>normalizarNome(x.nome) === kd) && !robo.desenv.lista.some(x=>normalizarNome(x.nome) === kp)){
+      salvarDesenv(robo.desenv.lista.map(x=>normalizarNome(x.nome) === kd ? Object.assign({}, x, {nome:nomePara}) : x)); }
+  }catch(e){}
+  saveDB(db); limparCachesNomes();
+  if(fichaAberta === kd) fichaAberta = kp;
+  try{ renderQuadro(); renderEquipe(); rerenderViagem(); renderRobo(); }catch(e){}
+  toast(`Unido: "${de}" agora vale como ${nomePara}.`, 5000);
+  return true;
+}
+function separarPessoas(kd){
+  if(!souCriador()) return;
+  const u = (db.unir || {})[kd]; if(!u) return;
+  if(!confirm(`Separar "${u.de || kd}" de ${u.para}?\n\nVolta a ser outra pessoa: as lojas dele(a) saem da ficha de ${u.para}.${u.cad ? ' O cadastro dele(a) volta como estava.' : ''}`)) return;
+  db.unir = Object.assign({}, db.unir); delete db.unir[kd];
+  const kp = normalizarNome(u.para);
+  if(u.criou && !Object.values(db.unir).some(o=>normalizarNome(o.para) === kp)) ['clt', 'fl', 'rj'].forEach(t=>{ if(db[t]) db[t] = db[t].filter(p=>normalizarNome(p.nome) !== kp); });
+  if(u.cad && u.tipo && db[u.tipo] && ![...db.clt, ...db.fl, ...(db.rj || [])].some(p=>normalizarNome(p.nome) === kd)) db[u.tipo].push(u.cad);
+  db.naoUnir = [...new Set([...(db.naoUnir || []), [kd, normalizarNome(u.para)].sort().join('|')])];
+  saveDB(db); limparCachesNomes();
+  try{ renderQuadro(); renderEquipe(); rerenderViagem(); renderRobo(); }catch(e){}
+  toast(`"${u.de || kd}" separado(a) de ${u.para}.`);
+}
+function unirManual(){
+  const pool = poolNomesUnir().sort((a, b)=>a.nome.localeCompare(b.nome, 'pt-BR'));
+  const box = abrirFolha('🔗 Unir dois nomes', `<p class="hint" style="margin-top:0">Para a mesma pessoa escrita de dois jeitos. Comece a digitar e escolha na lista.</p>
+    <label>Nome que fica (o certo)</label><input type="text" id="unFica" class="full" list="dlNomesUnir" autocomplete="off">
+    <label>Nome que sai (escrito errado)</label><input type="text" id="unSai" class="full" list="dlNomesUnir" autocomplete="off">
+    <datalist id="dlNomesUnir">${pool.map(x=>`<option value="${esc(x.nome)}">`).join('')}</datalist>`, 'Unir', b=>{
+    const acha = v=>{ const k = normalizarNome(v); return pool.find(x=>x.k === k) || null; };
+    const f = acha(b.querySelector('#unFica').value), sa = acha(b.querySelector('#unSai').value);
+    if(!f || !sa) return 'Escolha os dois nomes da lista (como aparecem no cadastro ou nas lojas).';
+    if(f.k === sa.k) return 'Os dois nomes são iguais.';
+    if(!confirm(`Unir?\n\nFica: ${f.nome}\nSai: ${sa.nome}`)) return 'Cancelado.';
+    unirPessoas(sa.nome, f.nome);
+  });
+  setTimeout(()=>{ const i = box.querySelector('#unFica'); if(i) i.focus(); }, 50);
 }
 /* ---- 🗂️ Quadro da equipe (Gestão, só o criador): categoria, gênero, desligar / reativar ---- */
 function renderQuadro(){
   const div = document.getElementById('listaQuadro'); if(!div) return;
+  try{ renderNomesParecidos(); }catch(e){}
   if(!souCriador()){ div.innerHTML = ''; return; }
   const busca = normalizarNome((document.getElementById('buscaQuadro') || {}).value || ''), filtro = (document.getElementById('filtroQuadro') || {}).value || 'ativos';
-  const todos = [...db.clt.map(p=>({p, tipo:'clt'})), ...db.fl.map(p=>({p, tipo:'fl'})), ...(db.rj||[]).map(p=>({p, tipo:'rj'})), ...(db.coord||[]).map(n=>({p:{nome:String(n).toUpperCase()}, tipo:'coord'}))]
+  const todos = [...db.clt.map(p=>({p, tipo:'clt'})), ...db.fl.map(p=>({p, tipo:'fl'})), ...(db.rj||[]).map(p=>({p, tipo:'rj'})), ...(db.coord||[]).map(n=>({p:{nome:String(n).toUpperCase(), genero:generoCoord(n)}, tipo:'coord'}))]
     .filter(x=>filtro === 'todos' || (filtro === 'deslig' ? x.p.desligado : !x.p.desligado))
     .filter(x=>!busca || normalizarNome(x.p.nome).includes(busca))
     .sort((a,b)=>a.p.nome.localeCompare(b.p.nome, 'pt-BR'));
@@ -6925,13 +7172,13 @@ function nomesConhecidos(){
 }
 let nccBase = null, nccCache = null, nccSet = null;
 function nomeCompletoCadastro(nome){
-  const n = String(nome || '').replace(/\s+/g,' ').trim();
+  const n = nomeUnido(String(nome || '').replace(/\s+/g,' ').trim());
   if(n.length < 12 || n.split(' ').length < 2 || /TREINAMENTO|^COLETOR/i.test(n)) return n;
   const k = normalizarNome(n), todos = nomesConhecidos();
   if(nccBase !== todos){ nccBase = todos; nccCache = new Map(); nccSet = new Set(todos.map(normalizarNome)); }
   if(nccSet.has(k)) return n;
   if(nccCache.has(n)) return nccCache.get(n);
-  const r = nomeCompletoCadastro_(n, k, todos); nccCache.set(n, r); return r;
+  const r = nomeUnido(nomeCompletoCadastro_(n, k, todos)); nccCache.set(n, r); return r;
 }
 function nomeCompletoCadastro_(n, k, todos){
   const achados = todos.filter(x=>normalizarNome(x).startsWith(k + ' ') || (n.length >= 25 && normalizarNome(x).startsWith(k)));
@@ -7057,8 +7304,15 @@ function registrosComAtraso(){
   return regs.filter(r=>r.codigo && r.pessoas.some(p=>p.atraso && p.chegada));
 }
 function diaDe(d){ const k = String(dataParaChave(d) || ''); return k.length===8 ? Date.UTC(+k.slice(0,4), +k.slice(4,6)-1, +k.slice(6,8))/86400000 : null; }
+// 🔗 nomes unidos (Gestão › Quadro da equipe › Nomes parecidos): o nome escrito errado vale como o certo em todo o app
+function nomeUnido(n){
+  let u = null; try{ u = db && db.unir; }catch(e){ return n; }
+  if(!u || n == null || n === '') return n;
+  const o = u[normalizarNome(n)];
+  return o && o.para ? o.para : n;
+}
 function mesmoNomeFlex(a, b){
-  const x = normalizarNome(a), y = normalizarNome(b);
+  const x = normalizarNome(nomeUnido(a)), y = normalizarNome(nomeUnido(b));
   return x === y || (Math.min(x.length, y.length) >= 12 && (x.startsWith(y) || y.startsWith(x)));
 }
 function ajustarAtrasosRobo(){
@@ -7138,16 +7392,37 @@ function porConferenteRobo(ids){
   robo.pessoas.forEach(p=>{
     if(ids && !ids.has(p.id)) return;
     if(papelNaLoja(p.id, p.nome)) return;   // estagiário, coordenador e instrutor ficam fora do ranking e das fichas
-    const k = normalizarNome(p.nome);
-    const e = est[k] || (est[k] = {nome:p.nome, lojas:new Set(), pecas:0, horas:0, ihs:[], melhor:0, erros:0, pecasErro:0, pecasComRel:0, lojasComRel:0});
+    const nm = nomeUnido(p.nome), k = normalizarNome(nm);
+    const e = est[k] || (est[k] = {nome:nm, lojas:new Set(), pecas:0, horas:0, ihs:[], melhor:0, erros:0, pecasErro:0, pecasComRel:0, lojasComRel:0, porLoja:[]});
     e.lojas.add(p.id); e.pecas += p.pecas; e.horas += p.horas;
-    if(p.erros !== null && p.erros !== undefined){ e.erros += p.erros; e.pecasErro += (p.pecasErro||0); e.pecasComRel += p.pecas; e.lojasComRel++; }
+    if(p.erros !== null && p.erros !== undefined){ e.erros += p.erros; e.pecasErro += (p.pecasErro||0); e.pecasComRel += p.pecas; e.lojasComRel++; e.porLoja.push({id:p.id, erros:p.erros || 0, pecas:p.pecas, pecasErro:p.pecasErro || 0}); }
     if(p.ih){ e.ihs.push(p.ih); e.melhor = Math.max(e.melhor, p.ih); }
   });
   return Object.values(est).map(e=>({nome:e.nome, lojas:e.lojas.size, pecas:e.pecas, horas:e.horas,
       ih: e.horas ? Math.round(e.pecas / e.horas) : 0, media: e.ihs.length ? Math.round(e.ihs.reduce((a,b)=>a+b,0) / e.ihs.length) : 0, melhor:e.melhor,
-      erros:e.erros, pecasErro:e.pecasErro, pecasComRel:e.pecasComRel, lojasComRel:e.lojasComRel, precisao: precisaoDe(e.pecasComRel, e.pecasErro)}))
+      erros:e.erros, pecasErro:e.pecasErro, pecasComRel:e.pecasComRel, lojasComRel:e.lojasComRel, precisaoBruta: precisaoDe(e.pecasComRel, e.pecasErro),
+      ...(()=>{ const er = errosSemDiaRuim(e.porLoja); return er ? {precisao:er.precisao, errosTip:er.tip, errosMedia:er.media, errosFora:er.fora.length, errosForaIds:er.fora.map(f=>f.id)} : {precisao:null, errosTip:null, errosMedia:null, errosFora:0, errosForaIds:[]}; })()}))
     .sort((a,b)=>b.ih-a.ih);
+}
+/* Erros por loja sem deixar um dia ruim manchar a ficha (pedido do Elton, 02/12): conta o normal da pessoa
+   (mediana por loja) e separa a(s) loja(s) fora da curva: 6 erros ou mais E 3× o normal dela nas outras lojas.
+   No máximo 1 loja a cada 5 (quem erra muito sempre não tem "dia ruim"). Precisão e nota usam só as lojas normais. */
+function medianaDe(arr){ const s = arr.slice().sort((a,b)=>a-b); return !s.length ? 0 : s.length % 2 ? s[s.length >> 1] : (s[s.length / 2 - 1] + s[s.length / 2]) / 2; }
+function errosSemDiaRuim(lista){
+  const xs = (lista || []).filter(x=>x && x.erros !== null && x.erros !== undefined);
+  const n = xs.length; if(!n) return null;
+  const maxFora = n >= 3 ? Math.max(1, Math.floor(n / 5)) : 0;
+  const fora = [];
+  xs.slice().sort((a,b)=>b.erros - a.erros).some(x=>{
+    if(fora.length >= maxFora) return true;
+    const base = Math.max(1, medianaDe(xs.filter(y=>y !== x && !fora.includes(y)).map(y=>y.erros)));
+    if(x.erros >= 6 && x.erros >= 3 * base){ fora.push(x); return false; }
+    return true;
+  });
+  const normais = xs.filter(x=>!fora.includes(x));
+  const pc = normais.reduce((t,x)=>t + (x.pecas || 0), 0), pe = normais.reduce((t,x)=>t + (x.pecasErro || 0), 0);
+  return {n, tip: medianaDe(normais.map(x=>x.erros)), media: normais.reduce((t,x)=>t + x.erros, 0) / Math.max(1, normais.length),
+    semErro: xs.filter(x=>!x.erros).length, fora, precisao: precisaoDe(pc, pe), total: xs.reduce((t,x)=>t + x.erros, 0)};
 }
 const fmtN = n => Number(n||0).toLocaleString('pt-BR');
 // precisão = peças que não precisaram de ajuste ÷ peças contadas (só lojas que mandaram o relatório de itens ajustados)
@@ -7602,7 +7877,7 @@ function dadosTempo(seg){
   const por = {};
   const visao = cliAtivo ? idsVisao() : null;
   perfisRobo.lojas.filter(l=>(l.seg || 'DROGARIA') === seg && Array.isArray(l.t) && (!visao || visao.has(l.id))).forEach(l=>l.t.forEach(x=>{
-    const nome = perfisRobo.nomes[x[0]]; if(!nome) return;
+    const nome = nomeUnido(perfisRobo.nomes[x[0]]); if(!nome) return;
     const pap = papelNaLoja(l.id, nome);
     if(pap === 'coord' || pap === 'instrutor') return;   // ficam parados boa parte do tempo: não entram aqui
     const k = normalizarNome(nome), o = por[k] || (por[k] = {nome, lojas:[], real:0, esp:0, al:0, es:0, pe:0, de:0, fora:0, n:0, estag:false});
@@ -8057,7 +8332,7 @@ function indicePerfis(seg){
   if(perfisIdx[seg]) return perfisIdx[seg];
   const pessoas = {}, setor = {}, tipo = {mult:{p:0, m:0}, peca:{p:0, m:0}};
   perfisRobo.lojas.filter(l=>(l.seg || 'DROGARIA') === seg).forEach(l=>(l.x || []).forEach(([ni, si, p, m, e, n])=>{
-    const nome = perfisRobo.nomes[ni], st = perfisRobo.setores[si];
+    const nome = nomeUnido(perfisRobo.nomes[ni]), st = perfisRobo.setores[si];
     if(!nome || !st) return;
     const k = chaveSetorMedida(st), kn = normalizarNome(nome);
     const pe = pessoas[kn] || (pessoas[kn] = {nome, setores:{}, mult:{p:0, m:0}, peca:{p:0, m:0}});
@@ -8772,7 +9047,7 @@ function mapaIndicadores(){
   if(cacheInd && mesmoTick('ind')) return cacheInd;
   const chave = [robo.atualizadoEm, robo.pessoas.length, historico.length, historico.reduce((m,r)=>Math.max(m, r.atualizadoEm||0), 0),
     db.clt.length + db.fl.length, (robo.convites||[]).length, (robo.convites||[]).filter(c=>c.resposta).length,
-    loja.pessoas.length, loja.pessoas.filter(p=>p.atraso).length, loja.codigo||'', robo.lojas.length, JSON.stringify(robo.segmentos||{})].join('|');
+    loja.pessoas.length, loja.pessoas.filter(p=>p.atraso).length, loja.codigo||'', robo.lojas.length, JSON.stringify(robo.segmentos||{}), Object.keys(db.unir || {}).length].join('|');
   if(cacheInd && chave === cacheIndChave) return cacheInd;
   nomesConhecidosCache = null;
   const canon = {};
@@ -8798,7 +9073,7 @@ function mapaIndicadores(){
   const recenteDe = kk => { const xs = (serie[kk] || []).sort((a,b)=>a.d - b.d).slice(-5); return xs.length ? {ih:Math.round(xs.reduce((t,x)=>t + x.ih, 0) / xs.length), n:xs.length} : null; };
   robo.pessoas.forEach(p=>{ const l = lojaPorId.get(p.id); if(!l) return; const kk = normalizarNome(p.nome), d = dataParaChave(l.data); if(!ultimaDe[kk] || d > ultimaDe[kk].d) ultimaDe[kk] = {d, data:l.data}; });
   conf.forEach(c=>Object.assign(pegar(c.nome), {recente:recenteDe(normalizarNome(c.nome)), ultima:(ultimaDe[normalizarNome(c.nome)] || {}).data || '', ih:c.ih, media:c.media, lojasRobo:c.lojas, pecas:c.pecas, horas:c.horas, melhor:c.melhor, ihPct:pct(c.ih),
-    erros:c.erros, pecasErro:c.pecasErro, lojasComRel:c.lojasComRel, precisao:c.precisao}));
+    erros:c.erros, pecasErro:c.pecasErro, lojasComRel:c.lojasComRel, precisao:c.precisao, precisaoBruta:c.precisaoBruta, errosTip:c.errosTip, errosMedia:c.errosMedia, errosFora:c.errosFora, errosForaIds:c.errosForaIds}));
   confSuper.forEach(c=>{ pegar(c.nome).sup = {ih:c.ih, lojas:c.lojas, pecas:c.pecas, media:c.media}; });
   Object.values(est).forEach(e=>{
     const x = pegar(e.nome);
@@ -8921,12 +9196,12 @@ function renderFichas(){
   const todas = pessoasDasFichas();
   const rankNota = todas.filter(x=>x.tipo!=='fora').slice().sort((a,b)=>b.ind.nota-a.ind.nota);
   let lista = todas.filter(x=>(!busca || normalizarNome(x.nome).includes(busca)) && (filtro==='todos' || filtro==='deslig' || (filtro==='dev' ? !!emDesenv(x.nome) : x.tipo===filtro)));
-  const cmp = {nota:(a,b)=>b.ind.nota-a.ind.nota, ih:(a,b)=>(b.ind.ih||0)-(a.ind.ih||0), erros:(a,b)=>(b.ind.erros||0)-(a.ind.erros||0), faltas:(a,b)=>(b.ind.faltas||0)-(a.ind.faltas||0),
+  const cmp = {nota:(a,b)=>b.ind.nota-a.ind.nota, ih:(a,b)=>(b.ind.ih||0)-(a.ind.ih||0), erros:(a,b)=>(b.ind.errosMedia||0)-(a.ind.errosMedia||0), faltas:(a,b)=>(b.ind.faltas||0)-(a.ind.faltas||0),
     atrasos:(a,b)=>(b.ind.atrasos||0)-(a.ind.atrasos||0), nome:(a,b)=>a.nome.localeCompare(b.nome,'pt-BR')}[ordem];
   lista.sort((a,b)=>cmp(a,b) || a.nome.localeCompare(b.nome,'pt-BR'));
   div.innerHTML = lista.length ? `<div class="fx-lista">${
     lista.map(x=>`<div class="fx linha-clicavel" data-ficha="${esc(normalizarNome(x.nome))}">${v4Av(x.nome)}<div class="q"><b>${esc(nomeProprio(x.nome))}${seloDev(x.nome)}${x.cad && x.cad.desligado ? ' <span class="hint" style="color:var(--danger)">(desligado)</span>' : x.cad && x.cad.afastado ? ' <span class="hint">(afastado)</span>' : ''}</b><small>${esc(rotuloTipo(x))}</small>
-      <div class="mets"><span><b>${x.ind.ih ? fmtN(x.ind.ih) : '—'}</b> itens/h</span><span><b>${x.ind.lojasComRel ? (x.ind.erros||0) : '—'}</b> erros</span><span><b>${x.ind.presPct!=null && x.ind.lojasHist ? x.ind.presPct + '%' : '—'}</b> pres.</span>${x.ind.faltas ? `<span><b>${x.ind.faltas}</b> falta${x.ind.faltas > 1 ? 's' : ''}</span>` : ''}${x.ind.atrasos ? `<span><b>${x.ind.atrasos}</b> atraso${x.ind.atrasos > 1 ? 's' : ''}</span>` : ''}</div></div>
+      <div class="mets"><span><b>${x.ind.ih ? fmtN(x.ind.ih) : '—'}</b> itens/h</span><span><b>${x.ind.lojasComRel ? fmtErrTip(x.ind.errosTip ?? 0) : '—'}</b> erro/loja</span><span><b>${x.ind.presPct!=null && x.ind.lojasHist ? x.ind.presPct + '%' : '—'}</b> pres.</span>${x.ind.faltas ? `<span><b>${x.ind.faltas}</b> falta${x.ind.faltas > 1 ? 's' : ''}</span>` : ''}${x.ind.atrasos ? `<span><b>${x.ind.atrasos}</b> atraso${x.ind.atrasos > 1 ? 's' : ''}</span>` : ''}</div></div>
       <div class="nota-anel ${x.ind.nota >= 80 ? 'n-ok' : x.ind.nota >= 60 ? '' : x.ind.nota >= 40 ? 'n-av' : 'n-ru'}" style="--p:${x.ind.nota}"><span>${x.ind.nota}</span></div></div>`).join('')
   }</div>` : '<p class="hint">Ninguém encontrado.</p>';
   renderFichaAberta(todas, rankNota);
@@ -8938,20 +9213,24 @@ function renderFichaAberta(todas, rankNota){
   rankNota = rankNota || todas.filter(x=>x.tipo!=='fora').slice().sort((a,b)=>b.ind.nota-a.ind.nota);
   const x = todas.find(t=>normalizarNome(t.nome)===fichaAberta);
   if(!x){ fichaAberta = null; div.innerHTML = ''; return; }
+  pedirPerfisFicha();
   const ind = x.ind, pos = rankNota.indexOf(x);
   const lojasRobo = robo.pessoas.filter(p=>mesmoNomeFlex(p.nome, x.nome)).map(p=>({p, l:robo.lojas.find(l=>l.id===p.id)})).filter(r=>r.l)
     .sort((a,b)=>dataParaChave(b.l.data)-dataParaChave(a.l.data));
   const tiles = blocosFicha(ind);
-  const whats = x.cad && x.cad.whats ? `<a style="text-decoration:none;display:inline-block;background:#1e8e3e;color:#fff;border-radius:7px;padding:6px 10px;font-size:.8rem;font-weight:600" href="https://wa.me/${whatsDigitos(x.cad)}" target="_blank" rel="noopener">WhatsApp ${esc(x.cad.whats)}</a>` : '';
+  const f = dadosFicha2(x.nome, ind, lojasRobo);
+  const whats = x.cad && x.cad.whats ? `<a style="text-decoration:none;display:inline-block;background:#1e8e3e;color:#fff;border-radius:7px;padding:6px 10px;font-size:.8rem;font-weight:600;margin:4px 0" href="https://wa.me/${whatsDigitos(x.cad)}" target="_blank" rel="noopener">WhatsApp ${esc(x.cad.whats)}</a>` : '';
+  const sub = [rotuloTipo(x), x.cad && x.cad.genero ? x.cad.genero.slice(0,1) : '', x.cad && x.cad.prioridade !== undefined && x.cad.prioridade !== 99 ? 'preferência ' + x.cad.prioridade : '', ind.lojasRobo ? `${ind.lojasRobo} drogaria(s)` : '', ind.ultima ? 'última loja ' + String(ind.ultima).slice(0,5) : '', x.cad && x.cad.afastado ? 'AFASTADO' : ''].filter(Boolean).map(esc).join(' · ');
   div.innerHTML = `<div class="card" id="cardFicha" style="background:var(--accent-soft)">
     <div class="ficha-topo"><div class="ficha-av">${esc((()=>{ const t = String(x.nome || '').trim().split(/\s+/).filter(Boolean); return ((t[0] || '?')[0] + (t.length > 1 ? t[t.length - 1][0] : '')).toUpperCase(); })())}</div>
-      <div style="min-width:0"><h2>${esc(nomeProprio(x.nome))}</h2>
-      <p class="hint">${esc(rotuloTipo(x))}${x.cad && x.cad.genero ? ' · ' + esc(x.cad.genero.slice(0,1)) : ''}${x.cad && x.cad.prioridade !== 99 && x.cad ? ' · preferência ' + x.cad.prioridade : ''}${x.cad && x.cad.afastado ? ' · AFASTADO' : ''}</p></div>
+      <div style="min-width:0"><h2>${esc(nomeProprio(x.nome))}${seloDev(x.nome)}</h2><p class="hint">${sub}</p></div>
       <div class="ficha-nota" style="--p:${ind.nota}"><span>${ind.nota}</span><small>nota</small></div></div>
-    <div class="resumo" style="--n:4">${tiles.map(([k,v,det])=>`<div class="item" style="--span:2">${k}<b>${v}</b>${det ? `<small>${det}</small>` : ''}</div>`).join('')}</div>
-    <p class="hint">Nota ${ind.nota} (base: ${ind.baseNota})${pos >= 0 ? ` · ${pos+1}º de ${rankNota.length} no cadastro` : ''}${ind.setores && ind.setores.length ? ' · setores: ' + ind.setores.map(s=>`${esc(s.nome)} (${s.n}×)`).join(', ') : ''}</p>
+    ${htmlFicha2(f, x)}
     ${whats}
     ${emDesenv(x.nome) ? `<div class="section-title">🌱 Plano de desenvolvimento</div>${htmlPlano(planoDe(x.nome), false, true)}` : ''}
+    <details class="f2-tudo"><summary>📋 Ver tudo (números completos, loja por loja)</summary>
+    <div class="resumo" style="--n:4">${tiles.map(([k,v,det])=>`<div class="item" style="--span:2">${k}<b>${v}</b>${det ? `<small>${det}</small>` : ''}</div>`).join('')}</div>
+    <p class="hint">Nota ${ind.nota} (base: ${ind.baseNota})${pos >= 0 ? ` · ${pos+1}º de ${rankNota.length} no cadastro` : ''}${ind.setores && ind.setores.length ? ' · setores: ' + ind.setores.map(s=>`${esc(s.nome)} (${s.n}×)`).join(', ') : ''}</p>
     ${lojasRobo.length ? `<div class="section-title">Produtividade por loja (robô)</div><div class="wrap-table"><table><thead><tr><th>Data</th><th>Loja</th><th>Pos.</th><th>Peças</th><th>Itens/h</th><th>Erros</th></tr></thead><tbody>${
       lojasRobo.map(({p,l})=>{ const ls = pessoasDaLojaRobo(l.id); return `<tr class="linha-clicavel" data-erros-loja="${esc(l.id)}" data-erros-nome="${esc(p.nome)}"><td>${esc(l.data)}</td><td>${esc(l.loja)}${l.num ? ' | ' + esc(l.num) : ''}${segDaLoja(l) !== 'DROGARIA' ? ` <small class="hint">${ICONE_SEG[segDaLoja(l)]} ${segDaLoja(l) === 'SUPERMERCADO' ? 'supermercado' : 'outro cliente'}</small>` : ''}${marcaAtrasoRobo(p)}</td><td>${ls.indexOf(p)+1}º de ${ls.length}</td><td>${fmtN(p.pecas)}</td><td>${fmtIH(p.ih)}</td>${celulaErros(p)}</tr>`; }).join('')}</tbody></table></div>` : ''}
     ${htmlEvolucao(x.nome, (x.cad && /ESTAG/i.test(String(x.cad.nivel || x.cad.tipo || ''))) || (x.ind && x.ind.lojasRobo <= 10))}
@@ -8960,8 +9239,198 @@ function renderFichaAberta(todas, rankNota){
     ${ind.registros && ind.registros.length ? `<div class="section-title">Presença (histórico das lojas)</div><div class="wrap-table"><table><thead><tr><th>Data</th><th>Loja</th><th>Status</th><th>Setor</th></tr></thead><tbody>${
       ind.registros.slice().reverse().map(r=>`<tr><td>${esc(r.data)}</td><td>${esc(r.loja)}</td><td>${rotuloHist(r)}${r.origem ? ' <small class="hint">(relatório de gestão)</small>' : ''}</td><td>${(r.setores||[]).map(esc).join(', ') || '—'}</td></tr>`).join('')}</tbody></table></div>` : ''}
     ${!lojasRobo.length && !(ind.registros||[]).length ? '<p class="hint">Ainda não há lojas do robô nem do histórico com esse nome.</p>' : ''}
+    </details>
     <div class="acoes"><button class="btn secondary" onclick="exportarFichaPNG('outros')" title="Sem nota e sem convites de viagem">🖼️ Imagem para compartilhar</button>${souCriador() ? `<button class="btn secondary" onclick="exportarFichaPNG('meu')" title="Com nota e convites de viagem">🔒 Imagem do meu controle</button>` : ''}<button class="btn secondary" onclick="fichaAberta=null;renderFichas()">Fechar</button></div>
   </div>`;
+}
+/* ===== 📇 Ficha nova (02/12): onde a pessoa conta, onde rende mais, peça a peça × multiplicando, erros sem o dia ruim =====
+   Ritmo sempre comparado com a EQUIPE no mesmo setor e na mesma loja (100% = igual à equipe), para loja fácil/difícil
+   não enganar. Vem dos perfis do robô (lojas com a pasta CONTROLE). Multiplicando × peça a peça: pelo que o coletor
+   gravou (seção com BIPADAS = 0 = multiplicada); sem isso, pelo tipo do setor (estoque, geladeira, bomboniere…). */
+let fichaPerfCache = null;
+function pedirPerfisFicha(){
+  if(!robo.link || perfisBaixando) return;
+  if(perfisRobo && Date.now() - (perfisRobo.em || 0) < 10 * 60 * 1000) return;
+  const antes = perfisRobo, pr = atualizarPerfis();
+  if(pr && pr.then) pr.then(()=>{ if(perfisRobo !== antes && fichaAberta && ui.view === 'fichas') renderFichaAberta(); });
+}
+function baseLojasPerfis(){
+  if(!perfisRobo || !Array.isArray(perfisRobo.lojas)) return null;
+  if(fichaPerfCache && fichaPerfCache.ref === perfisRobo) return fichaPerfCache;
+  const geral = {};
+  const lojas = perfisRobo.lojas.map(l=>{
+    const set = {}, sg = l.seg || 'DROGARIA';
+    (l.x || []).forEach(([ni, si, p, m])=>{ const st = perfisRobo.setores[si]; if(!st || !m) return; const k = chaveSetorMedida(st);
+      const o = set[k] || (set[k] = {p:0, m:0}); o.p += p || 0; o.m += m;
+      const g = (geral[sg] = geral[sg] || {})[k] || (geral[sg][k] = {p:0, m:0}); g.p += p || 0; g.m += m; });
+    const tipo = {mm:[0, 0], mb:[0, 0]};
+    (l.t || []).forEach(x=>{ if(Array.isArray(x[10])){ tipo.mm[0] += +x[10][0] || 0; tipo.mm[1] += +x[10][1] || 0; } if(Array.isArray(x[11])){ tipo.mb[0] += +x[11][0] || 0; tipo.mb[1] += +x[11][1] || 0; } });
+    return {l, set, tipo};
+  });
+  return fichaPerfCache = {ref:perfisRobo, lojas, geral};
+}
+function perfilFicha(nome){
+  const B = baseLojasPerfis(); if(!B) return null;
+  const meus = new Set();
+  (perfisRobo.nomes || []).forEach((n, i)=>{ if(n && mesmoNomeFlex(n, nome)) meus.add(i); });
+  const setores = {}, porLoja = {};
+  const tipoCol = {mult:{p:0, m:0, esp:0}, peca:{p:0, m:0, esp:0}}, tipoSet = {mult:{p:0, m:0, esp:0}, peca:{p:0, m:0, esp:0}};
+  if(!meus.size) return {setores:[], tipo:null, porLoja};
+  B.lojas.forEach(({l, set, tipo:tl})=>{
+    const sg = l.seg || 'DROGARIA'; if(sg !== 'DROGARIA') return;   // a ficha é de drogaria (supermercado e roupa têm outro ritmo)
+    let papel = ''; try{ papel = papelNaLoja(l.id, nome) || ''; }catch(e){}
+    if(papel) return;   // coordenador, instrutor ou estagiário naquela loja: não conta como ritmo da pessoa
+    const naLoja = [];
+    (l.x || []).forEach(([ni, si, p, m, e, n])=>{
+      if(!meus.has(ni)) return;
+      const st = perfisRobo.setores[si]; if(!st) return;
+      const k = chaveSetorMedida(st);
+      const o = setores[k] || (setores[k] = {k, s:st, lojas:0, p:0, m:0, esp:0, e:0, ult:0, pTot:0});
+      const conta = m >= 15 || n >= 10;   // contou ali de verdade, não uma passada rápida
+      o.pTot += p || 0;
+      if(conta){ o.lojas++; o.e += e || 0; o.ult = Math.max(o.ult, dataParaChave(l.d) || 0); }
+      if(m >= 10 && p){
+        const tot = set[k] || {p:0, m:0}, op = tot.p - p, om = tot.m - m, g = (B.geral[sg] || {})[k];
+        const ritmo = om >= 15 ? op / om : (g && g.m - m >= 30 ? (g.p - p) / (g.m - m) : null);   // peças por minuto da equipe ali
+        if(ritmo){ o.p += p; o.m += m; o.esp += m * ritmo;
+          const t = tipoSet[ehMultiplicando(st) ? 'mult' : 'peca']; t.p += p; t.m += m; t.esp += m * ritmo; }
+      }
+      if(conta || p >= 300) naLoja.push({s:st, p:p || 0, e:e || 0});
+    });
+    (l.t || []).forEach(x=>{
+      if(!meus.has(x[0])) return;
+      [['mult', 10, 'mm'], ['peca', 11, 'mb']].forEach(([t, i, kk])=>{
+        const v = x[i]; if(!Array.isArray(v) || !(+v[1])) return;
+        const op = tl[kk][0] - v[0], om = tl[kk][1] - v[1]; if(om < 15) return;
+        tipoCol[t].p += +v[0] || 0; tipoCol[t].m += +v[1]; tipoCol[t].esp += v[1] * op / om;
+      });
+    });
+    if(naLoja.length) porLoja[l.id] = naLoja.sort((a, b)=>b.p - a.p);
+  });
+  const usaCol = tipoCol.mult.m + tipoCol.peca.m >= 60;
+  const tipo = Object.assign({fonte: usaCol ? 'coletor' : 'setor'}, usaCol ? tipoCol : tipoSet);
+  return {setores:Object.values(setores), tipo, porLoja};
+}
+let errosEqCache = null, errosEqChave = '';
+function errosTipicoEquipe(){
+  const chave = robo.atualizadoEm + '|' + robo.pessoas.length;
+  if(errosEqCache !== null && errosEqChave === chave) return errosEqCache;
+  const ids = idsDoSeg('DROGARIA'), xs = [];
+  robo.pessoas.forEach(p=>{ if(ids.has(p.id) && p.erros !== null && p.erros !== undefined && !papelNaLoja(p.id, p.nome)) xs.push(p.erros || 0); });
+  errosEqCache = xs.length ? medianaDe(xs) : null; errosEqChave = chave;
+  return errosEqCache;
+}
+function dadosFicha2(nome, ind, lojasRobo){
+  const pf = perfilFicha(nome), idx = indicePerfis('DROGARIA');
+  const est = estatisticasHistorico()[normalizarNome(nomeUnido(nome))] || null;
+  const setores = {};
+  (pf ? pf.setores : []).forEach(o=>{ setores[o.k] = Object.assign({dist:0}, o); });
+  if(est) Object.values(est.setores || {}).forEach(h=>{
+    const k = chaveSetorMedida(h.nome);
+    const o = setores[k] || Object.values(setores).find(z=>mesmoSetor(z.k, k)) || (setores[k] = {k, s:h.nome, lojas:0, p:0, m:0, esp:0, e:0, ult:0, pTot:0, dist:0});
+    o.dist = (o.dist || 0) + h.n; o.ult = Math.max(o.ult || 0, h.ultima || 0);
+  });
+  const lista = Object.values(setores).map(o=>{
+    const bs = idx ? (idx.setor[o.k] || null) : null;
+    return Object.assign(o, {rel: o.esp && o.m >= 30 ? o.p / o.esp : null, ih: o.m >= 30 ? Math.round(o.p / (o.m / 60)) : null,
+      erroLoja: o.lojas ? o.e / o.lojas : null, erroEq: bs && bs.nLojas ? bs.e / bs.nLojas : null, av: avalNoSetor(nome, o.s)});
+  }).filter(o=>o.lojas || o.dist || o.pTot >= 300)
+    .sort((a, b)=>(Math.max(b.lojas, b.dist || 0) - Math.max(a.lojas, a.dist || 0)) || ((b.pTot || 0) - (a.pTot || 0)));
+  const rel = t => t && t.esp && t.m >= 30 ? t.p / t.esp : null;
+  const tipo = pf && pf.tipo ? {fonte:pf.tipo.fonte, mult:pf.tipo.mult, peca:pf.tipo.peca, rMult:rel(pf.tipo.mult), rPeca:rel(pf.tipo.peca)} : null;
+  const ids = idsDoSeg('DROGARIA');
+  const regs = lojasRobo.filter(({p, l})=>ids.has(l.id) && !papelNaLoja(l.id, p.nome) && p.erros !== null && p.erros !== undefined)
+    .map(({p, l})=>({id:l.id, data:l.data, loja:l.loja, nome:p.nome, erros:p.erros || 0, pecas:p.pecas, pecasErro:p.pecasErro || 0}));
+  const er = errosSemDiaRuim(regs);
+  const foraIds = new Set(er ? er.fora.map(z=>z.id) : []);
+  const ultimas = lojasRobo.slice(0, 8).map(({p, l})=>({p, l, setores:(pf && pf.porLoja[l.id]) || [], fora:foraIds.has(l.id)}));
+  return {pf, perfisOk: !!perfisRobo, setores:lista, tipo, er, erEq:errosTipicoEquipe(), ultimas, est};
+}
+const pctEquipe = r => { if(r === null || r === undefined) return '—'; const d = Math.round((r - 1) * 100); return Math.abs(d) < 3 ? 'igual' : (d > 0 ? '+' : '−') + Math.abs(d) + '%'; };
+const clsRel = r => r === null || r === undefined ? '' : r >= 1.05 ? 'f2-bom' : r <= 0.95 ? 'f2-fraco' : '';
+const fmtErrTip = v => v === null || v === undefined ? '—' : Number.isInteger(v) ? String(v) : fmt1(v);
+// "DROGARIA ARAUJO - 335 - XANGRI-LA" → "335 - XANGRI-LA"
+const lojaCurtaFicha = l => { const t = String(l.loja || ''); const i = t.indexOf(' - '); return i > 0 && i < 30 ? t.slice(i + 3) : t; };
+function destaquesFicha2(f){
+  const out = [];
+  const med = f.setores.filter(s=>s.rel && s.m >= 60 && s.lojas >= 2).sort((a, b)=>b.rel - a.rel);
+  if(med.length){ const m = med[0]; out.push(`⚡ Rende mais em <b>${esc(m.s)}</b>${m.rel >= 1.03 ? ` (${pctEquipe(m.rel)} da equipe)` : ''}`);
+    const pr = med.length >= 2 ? med[med.length - 1] : null; if(pr && pr.rel <= 0.95) out.push(`🐢 Rende menos em <b>${esc(pr.s)}</b> (${pctEquipe(pr.rel)})`); }
+  else if(f.setores.length) out.push(`📍 Conta mais em <b>${esc(f.setores[0].s)}</b>`);
+  const t = f.tipo;
+  if(t && t.rMult && t.rPeca){
+    if(t.rMult - t.rPeca >= 0.08) out.push('🔢 Melhor <b>multiplicando</b>');
+    else if(t.rPeca - t.rMult >= 0.08) out.push('👆 Melhor no <b>peça a peça</b>');
+    else out.push('⚖️ Igual no peça a peça e multiplicando');
+  }
+  if(f.er){
+    if(f.erEq !== null && f.er.tip > f.erEq * 1.5 && f.er.tip >= 2) out.push(`⚠️ Erra mais que a equipe: ${fmtErrTip(f.er.tip)} por loja`);
+    else if(f.erEq === null || f.er.tip <= f.erEq) out.push(`✔ Erra pouco: ${fmtErrTip(f.er.tip)} por loja`);
+    else out.push(`Erros: ${fmtErrTip(f.er.tip)} por loja`);
+  }
+  return out;
+}
+function htmlFicha2(f, x){
+  const ind = x.ind, nm = esc(x.nome);
+  const dest = destaquesFicha2(f);
+  // 📍 onde conta
+  const linhaSetor = s=>{
+    const w = s.rel ? Math.round((Math.max(0.5, Math.min(1.5, s.rel)) - 0.5) * 100) : 0;
+    const info = [s.lojas ? `${s.lojas} loja(s)` : '', s.dist ? `distribuído ${s.dist}×` : '', s.rel && s.ih ? fmtN(s.ih) + ' ip/h' : '',
+      s.erroLoja !== null ? `${fmtErrTip(s.erroLoja)} erro/loja${s.erroEq !== null ? ` (equipe ${fmtErrTip(s.erroEq)})` : ''}` : '', s.av ? textoAval(s.av) : ''].filter(Boolean).join(' · ');
+    return `<div class="f2-setor"><div class="f2-s-top"><b>${esc(s.s)}</b>${s.rel ? `<span class="f2-s-pct ${clsRel(s.rel)}">${pctEquipe(s.rel)}${Math.abs(s.rel - 1) >= 0.03 ? '' : ' à equipe'}</span>` : '<span class="f2-s-pct sem">sem medida de ritmo</span>'}</div>
+      <div class="f2-s-bar" title="ritmo comparado com a equipe no mesmo setor e loja">${s.rel ? `<span class="${s.rel >= 1.05 ? 'bom' : s.rel <= 0.95 ? 'fraco' : ''}" style="width:${w}%"></span>` : ''}<i></i></div>
+      <small>${info || 'pouco tempo no setor'}</small></div>`;
+  };
+  const vis = f.setores.slice(0, 7), resto = f.setores.slice(7);
+  let h = dest.length ? `<div class="f2-dest">${dest.map(d=>`<span>${d}</span>`).join('')}</div>` : '';
+  h += `<div class="section-title">📍 Onde conta e onde rende</div>`;
+  if(f.setores.length){
+    h += `<div class="f2-box">${vis.map(linhaSetor).join('')}${resto.length ? `<details><summary class="hint" style="cursor:pointer;padding:6px 0">+ ${resto.length} setor(es)</summary>${resto.map(linhaSetor).join('')}</details>` : ''}</div>
+      <p class="hint" style="margin:0 2px 8px">A barra compara com a equipe <b>no mesmo setor e na mesma loja</b>: o tracinho do meio é igual à equipe; verde = mais rápido(a), vermelho = mais devagar.${!f.pf ? (f.perfisOk ? ' Sem lojas medidas por setor ainda (precisa da pasta CONTROLE).' : ' Carregando a medida por setor…') : ''}</p>`;
+  } else h += `<p class="hint">${f.perfisOk ? 'Ainda sem setores: o robô mede quando a loja vem com a pasta CONTROLE, e a distribuição da Loja › Setores também conta.' : 'Carregando a medida por setor do robô…'}</p>`;
+  // 🔢 peça a peça × multiplicando
+  const t = f.tipo;
+  if(t && (t.rMult || t.rPeca)){
+    const cx = (rot, o, r)=>`<div class="item">${rot}<b class="${clsRel(r)}">${r ? pctEquipe(r) : '—'}</b><small>${r ? `${fmtN(Math.round(o.p / (o.m / 60)))} ip/h · ${fmtN(o.p)} pç` : 'pouco tempo para medir'}</small></div>`;
+    let ver = '';
+    if(t.rMult && t.rPeca){ ver = t.rMult - t.rPeca >= 0.08 ? '👉 Rende mais <b>multiplicando</b> (estoque, geladeira, bomboniere, cartelado).' : t.rPeca - t.rMult >= 0.08 ? '👉 Rende mais no <b>peça a peça</b> (gôndola, perfumaria, dermo).' : '👉 Rende parecido nos dois jeitos.'; }
+    h += `<div class="section-title">🔢 Peça a peça × multiplicando</div><div class="resumo" style="--n:2">${cx('Peça a peça', t.peca, t.rPeca)}${cx('Multiplicando', t.mult, t.rMult)}</div>
+      ${ver ? `<p class="f2-veredito">${ver}</p>` : ''}<p class="hint" style="margin:0 2px 8px">Comparado com a equipe nas mesmas lojas. ${t.fonte === 'coletor' ? 'Pelo que o coletor gravou: multiplicando = quantidade digitada; peça a peça = cada peça bipada.' : 'Pelo tipo do setor (multiplicando = estoque, cartelado, geladeira, bomboniere e frente de caixa).'}</p>`;
+  }
+  // ⏱️ ritmo
+  if(ind.ih){
+    const rc = ind.recente && ind.lojasRobo >= 3 ? (()=>{ const r = ind.recente.ih / ind.ih; return {v:fmtN(ind.recente.ih), seta: r >= 1.05 ? '↑ subindo' : r <= 0.95 ? '↓ caindo' : '→ estável'}; })() : null;
+    h += `<div class="section-title">⏱️ Ritmo (drogarias)</div><div class="resumo" style="--n:3">
+      <div class="item">Itens/hora<b>${fmtN(ind.ih)}</b><small>${ind.lojasRobo} loja(s)</small></div>
+      <div class="item">Últimas ${ind.recente ? ind.recente.n : 5}<b>${rc ? rc.v : '—'}</b><small>${rc ? rc.seta : 'pouca loja'}</small></div>
+      <div class="item">Na equipe<b>${ind.ihPct !== undefined ? ind.ihPct + '%' : '—'}</b><small>da equipe conta mais devagar</small></div></div>`;
+  }
+  // ❗ erros sem o dia ruim
+  if(f.er){
+    h += `<div class="section-title">❗ Erros (o normal dela, sem o dia ruim)</div><div class="resumo" style="--n:3">
+      <div class="item">Por loja<b>${fmtErrTip(f.er.tip)}</b><small>normal da pessoa${f.erEq !== null ? ` · equipe ${fmtErrTip(f.erEq)}` : ''}</small></div>
+      <div class="item">Lojas sem erro<b>${f.er.semErro} de ${f.er.n}</b><small>com relatório de ajustes</small></div>
+      <div class="item">Precisão<b>${fmtPct(f.er.precisao)}</b><small>peças sem ajuste${f.er.fora.length ? ' · sem o dia ruim' : ''}</small></div></div>
+      ${f.er.fora.map(z=>`<span class="f2-fora" role="button" tabindex="0" data-erros-loja="${esc(z.id)}" data-erros-nome="${esc(z.nome)}">📉 Dia fora da curva: <b>${esc(String(z.data).slice(0,5))} · ${esc(z.loja)}</b> — ${z.erros} erros (ela costuma ter ${fmtErrTip(f.er.tip)}). Não entra na conta nem na nota. Toque para ver.</span>`).join('')}`;
+  }
+  // 🗓️ últimas lojas
+  if(f.ultimas.length){
+    h += `<div class="section-title">🗓️ Últimas lojas</div><div class="f2-box">${
+      f.ultimas.map(({p, l, setores, fora})=>`<div class="f2-loja" role="button" tabindex="0" data-erros-loja="${esc(l.id)}" data-erros-nome="${esc(p.nome)}"><div class="f2-l-d">${esc(String(l.data).slice(0,5))}</div>
+        <div class="f2-l-n"><b>${esc(lojaCurtaFicha(l))}${segDaLoja(l) !== 'DROGARIA' ? ' ' + (ICONE_SEG[segDaLoja(l)] || '') : ''}</b><small>${setores.length ? setores.slice(0, 3).map(z=>esc(z.s)).join(', ') : 'setor não medido'}</small></div>
+        <div class="f2-l-v"><b>${fmtIH(p.ih)}</b><small>${p.erros === null || p.erros === undefined ? 'sem relatório' : p.erros + ' erro' + (p.erros === 1 ? '' : 's') + (fora ? ' 📉' : '')}</small></div></div>`).join('')}</div>
+      <p class="hint" style="margin:0 2px 8px">Itens/hora e erros de cada loja. Toque para ver os erros.</p>`;
+  }
+  // presença e o que os coordenadores disseram
+  const pres = [];
+  if(ind.lojasHist) pres.push(`Presença <b>${ind.presPct !== null && ind.presPct !== undefined ? ind.presPct + '%' : '—'}</b>`);
+  const nf = (ind.faltas || 0) + (ind.atestados || 0); if(ind.lojasHist) pres.push(nf ? `${nf} falta(s) em ${ind.lojasHist} loja(s)` : `nenhuma falta em ${ind.lojasHist} loja(s)`);
+  if(ind.atrasos) pres.push(`${ind.atrasos} atraso(s)`);
+  if(pres.length) h += `<p class="f2-linha">🙋 ${pres.join(' · ')}</p>`;
+  const coms = avaliacoesDaPessoa(x.nome).filter(a=>a.c).slice(0, 2);
+  if(coms.length) h += coms.map(a=>`<p class="f2-linha hint">💬 “${esc(a.c)}” — ${esc(a.setor)}, ${esc(String(a.data).slice(0,5))}</p>`).join('');
+  return h;
 }
 function htmlAvalFicha(nome){
   const xs = avaliacoesDaPessoa(nome); if(!xs.length) return '';
@@ -8980,7 +9449,7 @@ function blocosFicha(ind){
     ['Faltas', (ind.faltas||0) + (ind.atestados||0), ind.atestados ? `${ind.faltas||0} falta · ${ind.atestados} atestado` : ''],
     ['Atrasos', ind.atrasos||0, ind.atrasos ? `média ${Math.round(ind.minAtraso/ind.atrasos)} min` : ''],
     ['Peças por loja', ind.pecas && ind.lojasRobo ? fmtN(Math.round(ind.pecas / ind.lojasRobo)) : '—', ind.lojasRobo ? `média por loja · melhor ritmo ${fmtN(ind.melhor || 0)}/h` : ''],
-    ['Erros', ind.lojasComRel ? (ind.erros||0) : '—', ind.lojasComRel ? `precisão ${fmtPct(ind.precisao)} · ${fmtN(ind.pecasErro||0)} pç ajust.` : 'sem relatório de ajustes'],
+    ['Erros por loja', ind.lojasComRel ? fmt1(ind.errosTip ?? 0) : '—', ind.lojasComRel ? `normal da pessoa · precisão ${fmtPct(ind.precisao)}${ind.errosFora ? ` · ${ind.errosFora} dia(s) fora da curva` : ''} · total ${fmtN(ind.erros || 0)} em ${ind.lojasComRel} loja(s)` : 'sem relatório de ajustes'],
     ['Viagens', (ind.convSim||ind.convNao) ? `✅ ${ind.convSim||0} · ❌ ${ind.convNao||0}` : '—', 'convites (90 dias)'],
     ['Setor mais comum', ind.setores && ind.setores[0] ? esc(ind.setores[0].nome) : '—', ind.setores && ind.setores[0] ? ind.setores[0].n + '×' : '']]
     .concat(ind.sup ? [['🛒 Supermercado', ind.sup.ih ? fmtN(ind.sup.ih) + '/h' : '—', `${ind.sup.lojas} loja(s) · ${fmtN(ind.sup.pecas)} pç · fora da nota`]] : []);
@@ -9028,7 +9497,7 @@ function abrirFichaRapida(i){
     <p class="hint" style="margin-top:2px">${p.estagiario ? 'Estagiário · ' : ''}${p.instrutor ? 'Instrutor · ' : ''}${ind.lojasRobo ? `${ind.lojasRobo} loja(s) no robô` : 'ainda sem lojas no robô'}${est ? ` · ${est.lojas} no histórico` : ''}</p>
     ${linha('Ritmo', ind.ih ? `<b>${fmtN(ind.ih)} itens/h</b>` : '—')}
     ${linha('Multiplicando · peça a peça', `${rt.mult ? fmtN(rt.mult) + ' ip/h' : '—'} · ${rt.peca ? fmtN(rt.peca) + ' ip/h' : '—'}`)}
-    ${linha('Erros', ind.lojasComRel ? `${ind.erros || 0} · precisão ${fmtPct(ind.precisao)}` : '—')}
+    ${linha('Erros por loja', ind.lojasComRel ? `${fmtErrTip(ind.errosTip ?? 0)} · precisão ${fmtPct(ind.precisao)}${ind.errosFora ? ' · ' + ind.errosFora + ' dia ruim fora' : ''}` : '—')}
     ${tp ? linha('Índice de ritmo nas seções', `<b style="color:${corIndice(tp.ix)}">${fmtIx(tp.ix)}</b> ${tp.sinalHora ? '🕐' : ''}${tp.sinalDif ? '🧩' : ''}`) : ''}
     ${est ? linha('Faltas · atrasos', `${(est.falta||0) + (est.atestado||0)} · ${est.atrasos || 0}`) : ''}
     ${evo && evo.texto ? linha('Evolução', esc(evo.texto)) : ''}
@@ -9372,13 +9841,27 @@ function exportarFichaPNG(modo){
   const x = pessoasDasFichas().find(t=>normalizarNome(t.nome)===fichaAberta); if(!x) return;
   const ind = x.ind;
   const lojasRobo = robo.pessoas.filter(p=>mesmoNomeFlex(p.nome, x.nome)).map(p=>({p, l:robo.lojas.find(l=>l.id===p.id)})).filter(r=>r.l)
-    .sort((a,b)=>dataParaChave(b.l.data)-dataParaChave(a.l.data)).slice(0, 12);
+    .sort((a,b)=>dataParaChave(b.l.data)-dataParaChave(a.l.data));
+  const f = dadosFicha2(x.nome, ind, lojasRobo);
   let h = cabecalhoImagem(esc(x.nome), esc(rotuloTipo(x)) + ' · ficha de ' + esc(hojeBR()) + (modo === 'meu' ? ' · 🔒 controle do coordenador' : ''));
-  const blocos = blocosFicha(ind).filter(([k])=>modo === 'meu' || (k !== 'Nota' && k !== 'Viagens'));
-  h += `<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:14px">${blocos.map(([k,v,det])=>
-    `<div style="border:1px solid #ddd6ea;border-radius:8px;padding:6px 8px;font-size:12px;color:#62597a">${k}<div style="font-size:18px;font-weight:700;color:#1c1530">${v}</div>${det?`<div style="font-size:10px">${det}</div>`:''}</div>`).join('')}</div>`;
-  if(lojasRobo.length) h += `<div style="font-weight:700;margin:4px 0 6px">Produtividade por loja</div>` + tabelaImagem(['Data','Loja','Peças','Itens/h'],
-    lojasRobo.map(({p,l})=>[esc(l.data), esc(l.loja) + (segDaLoja(l) === 'SUPERMERCADO' ? ' <span style="color:#0e6b62;font-size:11px">🛒 supermercado</span>' : '') + (p.atraso ? ` <span style="color:#9C0006;font-size:11px">⏰ ${esc(p.chegada)}</span>` : ''), fmtN(p.pecas), fmtIH(p.ih)]), ['', '', 'right', 'right'], 3);
+  const cx = (k, v, det) => `<div style="border:1px solid #ddd6ea;border-radius:8px;padding:6px 8px;font-size:12px;color:#62597a">${k}<div style="font-size:18px;font-weight:700;color:#1c1530">${v}</div>${det ? `<div style="font-size:10px">${det}</div>` : ''}</div>`;
+  const nf = (ind.faltas || 0) + (ind.atestados || 0);
+  const blocos = [...(modo === 'meu' ? [['Nota', ind.nota, ind.baseNota === 'robô' ? 'itens/h + presença + erros' : 'pela preferência']] : []),
+    ['Itens/hora', ind.ih ? fmtN(ind.ih) : '—', ind.lojasRobo ? `${ind.lojasRobo} drogaria(s)` : ''],
+    ['Erros por loja', f.er ? fmtErrTip(f.er.tip) : '—', f.er ? `${f.er.semErro} de ${f.er.n} lojas sem erro` : 'sem relatório'],
+    ['Presença', ind.presPct !== null && ind.presPct !== undefined && ind.lojasHist ? ind.presPct + '%' : '—', ind.lojasHist ? `${nf} falta(s) em ${ind.lojasHist}` : ''],
+    ...(modo === 'meu' ? [['Viagens', (ind.convSim || ind.convNao) ? `✅ ${ind.convSim || 0} · ❌ ${ind.convNao || 0}` : '—', 'convites (90 dias)']] : [])];
+  h += `<div style="display:grid;grid-template-columns:repeat(${blocos.length > 4 ? 5 : 4},1fr);gap:8px;margin-bottom:12px">${blocos.map(b=>cx(...b)).join('')}</div>`;
+  const dest = destaquesFicha2(f);
+  if(dest.length) h += `<div style="margin:0 0 12px;font-size:14px;line-height:1.6">${dest.join('<br>')}</div>`;
+  const ss = f.setores.filter(s=>s.lojas || s.dist).slice(0, 8);
+  if(ss.length) h += `<div style="font-weight:700;margin:4px 0 6px">Onde conta e onde rende</div>` + tabelaImagem(['Setor', 'Lojas', 'Ritmo × equipe', 'Erros/loja'],
+    ss.map(s=>[esc(s.s), s.lojas || (s.dist ? s.dist + '× distrib.' : '—'), s.rel ? `<span style="color:${s.rel >= 1.05 ? '#1e7b34' : s.rel <= 0.95 ? '#a3262a' : '#1c1530'}">${pctEquipe(s.rel)}</span>` : '—', s.erroLoja !== null ? fmtErrTip(s.erroLoja) : '—']), ['', 'right', 'right', 'right'], 0)
+    + '<div style="font-size:11px;color:#62597a;margin:4px 0 12px">Ritmo comparado com a equipe no mesmo setor e na mesma loja (igual = no ritmo da equipe).</div>';
+  if(f.tipo && (f.tipo.rMult || f.tipo.rPeca)) h += `<div style="font-size:14px;margin:0 0 12px"><b>Peça a peça:</b> ${pctEquipe(f.tipo.rPeca)} · <b>Multiplicando:</b> ${pctEquipe(f.tipo.rMult)} <span style="color:#62597a;font-size:12px">(comparado com a equipe)</span></div>`;
+  if(f.er && f.er.fora.length) h += `<div style="font-size:12px;color:#62597a;margin:0 0 12px">📉 Dia fora da curva (fora da conta): ${f.er.fora.map(z=>`${esc(String(z.data).slice(0,5))} ${esc(z.loja)} — ${z.erros} erros`).join(' · ')}</div>`;
+  if(f.ultimas.length) h += `<div style="font-weight:700;margin:4px 0 6px">Últimas lojas</div>` + tabelaImagem(['Data', 'Loja', 'Onde contou', 'Itens/h'],
+    f.ultimas.map(({p, l, setores})=>[esc(String(l.data).slice(0,5)), esc(l.loja), setores.slice(0, 2).map(z=>esc(z.s)).join(', ') || '—', fmtIH(p.ih)]), ['', '', '', 'right'], 3);
   gerarImagem(h, `Ficha - ${limpaNomeArquivo(x.nome)}${modo === 'meu' ? ' (controle)' : ''}.png`);
 }
 
@@ -11598,8 +12081,27 @@ function itemCod(cli, cod){
   if(!it){ const l = codItensDasListas(cli); it = l.porCod.get(String(cod)); }
   return it || null;
 }
+/* ⚠️ Mesmo produto com outro código (02/12, Droga Raia Ibirité A): a RD tinha o Benalet em 20468 (antigo) e 1114447
+   (novo), com estoque nos dois. Contaram no novo, o antigo saiu nos zerados e a auditoria lançou a mesma quantidade nele.
+   Pela descrição: tira "1X", "'S", acentos e sinais, e as palavras E/C/COM; as palavras podem vir em outra ordem.
+   Alguns pares parecem iguais e não são (ex.: Pampers RN × RN+): por isso o aviso pede para conferir. */
+function chaveGemeoCod(d){
+  const t = normalizarNome(d).replace(/'S\b/g, 'S').replace(/\b1X(?=\d)/g, '').replace(/(\d)S\b/g, '$1').replace(/[^A-Z0-9]+/g, ' ');
+  const w = t.split(' ').filter(x=>x && !['E', 'C', 'COM'].includes(x));
+  return w.length >= 2 ? w.sort().join(' ') : '';
+}
+function gemeosCod(cli, it){
+  const base = codBases[cli];
+  if(!base || !it || !it.d || (it.f || '').includes('B') || cliSemInterno(cli)) return [];
+  const k = chaveGemeoCod(it.d); if(!k) return [];
+  const pal = k.split(' ').filter(w=>/[A-Z]{3,}/.test(w)).sort((a, b)=>b.length - a.length)[0]; if(!pal) return [];
+  const out = [];
+  for(const x of base.itens){ if(x !== it && x.c !== it.c && x.n && x.n.includes(pal) && chaveGemeoCod(x.d) === k){ out.push(x); if(out.length >= 5) break; } }
+  return out;
+}
 function abrirItemCod(cli, cod){
   const it = itemCod(cli, cod); if(!it) return;
+  const gem = gemeosCod(cli, it);
   const larg = Math.min(window.innerWidth - 48, 420);
   const ls = listasDoCli(cli);
   const admin = souCriador();
@@ -11611,6 +12113,7 @@ function abrirItemCod(cli, cod){
       ${foto ? `<img class="cod-foto-grande" src="${foto}" alt="">${fotoParecida(cli, it.c) ? '<p class="hint" style="text-align:center;margin:0 0 6px">Foto do mesmo produto em outra embalagem.</p>' : ''}` : ''}
       ${!foto && eanNet ? '<div class="int-foto" id="fichaFotoNet"></div>' : ''}
       <div style="margin-bottom:6px">${tagsItem(cli, it)}</div>
+      ${gem.length ? `<div class="msg warn cod-gemeo"><b>⚠️ Pode ser o mesmo produto com outro código</b>${gem.map(g=>`<div class="gem-row" role="button" tabindex="0" data-gemeo="${esc(g.c)}"><b>${esc(g.c)}</b> · ${esc(g.d)}${g.e[0] ? ` <small style="display:inline;opacity:.8">EAN ${esc(g.e[0])}</small>` : ''}</div>`).join('')}<small>Se um código saiu nos zerados e o outro foi contado, <b>não lance a mesma quantidade no zerado</b>: é cadastro duplicado do cliente (conta duas vezes). Confira a embalagem e avise a gerente. Toque no código para ver.</small></div>` : ''}
       ${it.f.includes('B') ? `<div class="section-title">Código da etiqueta: ${esc(it.c)}</div>${blocoBarras(it.c, false, larg)}${it.soCod ? '<p class="hint">O arquivo deste cliente só tem os códigos (sem descrição): o código existe.</p>' : ''}` : (cliSemInterno(cli) && it.e.length) ? `
       <div class="section-title">Código interno: ${esc(it.c)}</div><p class="hint" style="margin:0">Supermercado: bipe o código de barras (o interno não vai para o coletor).</p>
       ${barrasDoItem(it).map((b, i, a)=>`<div class="section-title">${esc(b.nome)}${a.length > 1 ? ' ' + (i + 1) + ' de ' + a.length : ''}: ${esc(b.v)}</div>${blocoBarras(b.v, false, larg)}`).join('')}` : `
@@ -11622,6 +12125,7 @@ function abrirItemCod(cli, cod){
         <button class="btn small secondary" type="button" data-add-lista>+ Adicionar</button></div>` : ''}
     </div>`, 'Fechar', ()=>{});
   const canc = box.querySelector('[data-cancelar]'); if(canc) canc.remove();
+  box.querySelectorAll('[data-gemeo]').forEach(el=>el.onclick = ()=>{ box.remove(); abrirItemCod(cli, el.dataset.gemeo); });
   alinharBarras(box); box.addEventListener('scroll', ()=>alinharBarras(box), {passive:true});
   const bg = box.querySelector('[data-foto-google]'); if(bg) bg.onclick = ()=>window.open('https://www.google.com/search?tbm=isch&q=' + encodeURIComponent(qNet), '_blank', 'noopener');
   const bcz = box.querySelector('[data-foto-cosmos]'); if(bcz) bcz.onclick = ()=>window.open('https://cosmos.bluesoft.com.br/produtos/' + eanNet, '_blank', 'noopener');
@@ -11755,7 +12259,7 @@ function preencherQuartosNomes(v){
   [['nomeCoord','coord'],['nomeLider','lider'],['nomeMotorista','motorista'],['qtdDuplos','duplos'],['qtdTriplos','triplos']].forEach(([id,k])=>{ document.getElementById(id).value = (v||{})[k] || ''; });
 }
 registrarSinc('equipe', ()=>db,
-  v=>{ const arr = x=>Array.isArray(x) ? x : []; db = {clt:arr(v&&v.clt), fl:arr(v&&v.fl), rj:arr(v&&v.rj), coord:arr(v&&v.coord)}; lsSet(LS_KEY, db); cadIdx = null; nomesConhecidosCache = null; try{ renderQuadro(); rerenderViagem(); renderRobo(); }catch(e){} restaurarUltimaEscala(); renderEquipe(); renderEscala(); },
+  v=>{ const arr = x=>Array.isArray(x) ? x : []; db = Object.assign({}, (v && typeof v === 'object') ? v : {}, {clt:arr(v&&v.clt), fl:arr(v&&v.fl), rj:arr(v&&v.rj), coord:arr(v&&v.coord)}); lsSet(LS_KEY, db); limparCachesNomes(); try{ renderQuadro(); rerenderViagem(); renderRobo(); }catch(e){} restaurarUltimaEscala(); renderEquipe(); renderEscala(); },
   ()=>!(db.clt.length || db.fl.length || db.rj.length));
 registrarSinc('escala', ()=>{ const e = lsGet(ESCALA_KEY, null), n = lsGet(NIVEIS_KEY, null), pl = lsGet(PLANO_KEY, null);
     // as outras viagens guardadas vão junto (cada uma com a escala, Por nível, quartos e dados dela)
@@ -11801,7 +12305,7 @@ if(robo.link) atualizarDoRobo(false);
 mostrarAvisoArquivo();
 iniciarNuvem();
 </script>
-<div id="versaoApp" style="text-align:center;font-size:11px;opacity:.55;margin:10px 0 96px">Versão do app: 02/12/2026 07:15</div>
+<div id="versaoApp" style="text-align:center;font-size:11px;opacity:.55;margin:10px 0 96px">Versão do app: 02/12/2026 20:50</div>
 <script>
 if('serviceWorker' in navigator && (location.protocol==='https:' || location.hostname==='localhost')){
   window.addEventListener('load', ()=>{ navigator.serviceWorker.register('./sw.js', {scope:'./'}).catch(()=>{}); });
