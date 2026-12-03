@@ -8451,6 +8451,95 @@ function abrirRankingSetor(si){
 }
 function pessoaDoResumo(r, nome){ return (r.pessoas||[]).find(x=>mesmoNomeFlex(x.nome, nome)) || null; }
 
+/* ---- 03/12 (aprovado pelo Elton): comparação com ele mesmo, setor onde mais rendeu e destaques positivos no resumo ---- */
+// dele/dela e rápido/rápida pelo gênero do cadastro (sem gênero: "dele(a)")
+function flexGen(nome, m, f, n){
+  const c = cadastroPessoa(nome), g = String((c && c.p && c.p.genero) || (ehCoordenadorExato(nome) ? generoCoord(nome) : '') || '');
+  return /^F/i.test(g) ? f : /^M/i.test(g) ? m : n;
+}
+// "Média dele nas últimas 3 lojas: 700 ip/h (hoje 35% abaixo)" — lojas anteriores do mesmo tipo (drogaria com drogaria)
+function comparacaoComEle(l, pRobo){
+  if(!pRobo || !pRobo.ih) return '';
+  const hoje = dataParaChave(l.data), seg = segDaLoja(l);
+  const ant = robo.pessoas.filter(p=>p !== pRobo && p.id !== l.id && p.ih > 0 && mesmoNomeFlex(p.nome, pRobo.nome))
+    .map(p=>({p, lj:robo.lojas.find(x=>x.id === p.id)})).filter(x=>x.lj && segDaLoja(x.lj) === seg && dataParaChave(x.lj.data) < hoje)
+    .sort((a, b)=>dataParaChave(b.lj.data) - dataParaChave(a.lj.data)).slice(0, 3);
+  if(!ant.length) return '';
+  const media = Math.round(ant.reduce((t, x)=>t + x.p.ih, 0) / ant.length);
+  const d = Math.round((pRobo.ih / media - 1) * 100);
+  const hojeTxt = Math.abs(d) < 5 ? 'hoje no mesmo ritmo' : `hoje ${Math.abs(d)}% ${d > 0 ? 'acima' : 'abaixo'}`;
+  const dele = flexGen(pRobo.nome, 'dele', 'dela', 'dele(a)');
+  return ant.length === 1 ? `Na loja anterior ${dele.replace(/^d/, '')} fez ${fmtN(media)} ip/h (${hojeTxt})` : `Média ${dele} nas últimas ${ant.length} lojas: ${fmtN(media)} ip/h (${hojeTxt})`;
+}
+// ritmo de cada pessoa em cada setor desta loja (pelo LOG; o tempo fora das seções é repartido como no peça a peça)
+function ritmoSetoresLoja(l, r){
+  if(!r || !r.comLog || r.segmento === 'SUPERMERCADO') return null;
+  if(r.__ritSet && r.__ritSet.id === l.id) return r.__ritSet;
+  const porPessoa = {}, porSetor = {};
+  (r.pessoas || []).forEach(pr=>{
+    if(!pr.blocos || !pr.blocos.length || papelNaLoja(l.id, pr.nome) === 'coord') return;
+    const st = setoresDaPessoa(caminhoDaPessoa(r, pr)).filter(x=>x.s);
+    const ativo = st.reduce((t, x)=>t + (x.m || 0), 0); if(!ativo) return;
+    const pRobo = robo.pessoas.find(x=>x.id === l.id && mesmoNomeFlex(x.nome, pr.nome));
+    const oficial = pRobo && pRobo.horas ? pRobo.horas * 60 : 0;
+    const fator = oficial && ativo >= 0.6 * oficial ? oficial / ativo : 1;
+    const k = normalizarNome(pr.nome);
+    porPessoa[k] = st.map(x=>{ const o = {s:x.s, p:x.p, m:(x.m || 0) * fator, k}; o.ih = o.m >= 20 && o.p ? Math.round(o.p / (o.m / 60)) : null; (porSetor[x.s] = porSetor[x.s] || []).push(o); return o; });
+  });
+  return r.__ritSet = {id:l.id, porPessoa, porSetor};
+}
+// "Rendeu mais no OTC: 520 ip/h (equipe 480)" — comparado com quem contou o mesmo setor nesta loja
+function setorQueMaisRendeu(l, r, pr){
+  const R = pr && ritmoSetoresLoja(l, r); if(!R) return null;
+  const k = normalizarNome(pr.nome), meus = (R.porPessoa[k] || []).filter(x=>x.ih);
+  if(meus.length < 2) return null;   // contou um setor só: a frase do começo já diz
+  meus.forEach(x=>{ const outros = (R.porSetor[x.s] || []).filter(o=>o.k !== k && o.ih);
+    const op = outros.reduce((t, o)=>t + o.p, 0), om = outros.reduce((t, o)=>t + o.m, 0);
+    x.eq = om >= 20 ? Math.round(op / (om / 60)) : null; x.rel = x.eq ? x.ih / x.eq : null; x.nOutros = outros.length; });
+  const comEq = meus.filter(x=>x.rel);
+  const best = (comEq.length ? comEq.sort((a, b)=>b.rel - a.rel) : meus.slice().sort((a, b)=>b.ih - a.ih))[0];
+  return {s:best.s, ih:best.ih, eq:best.eq, txt:`Rendeu mais ${fraseSetor(best.s, 1)}: ${fmtN(best.ih)} ip/h${best.eq ? ` (equipe ${fmtN(best.eq)})` : ''}`};
+}
+// 🌟 até 2 destaques positivos: melhor ritmo da loja · mais rápido no peça a peça / multiplicando · mais rápido num setor · melhor ritmo dele nas últimas lojas
+function destaquesResumo(l, r, pr, pRobo, pos, ps, rt, sr){
+  const out = [], nome = pRobo.nome, rapido = flexGen(nome, 'rápido', 'rápida', 'rápido(a)');
+  if(pos === 1 && ps.length >= 3 && pRobo.ih) out.push('🌟 Melhor ritmo da loja');
+  // peça a peça e multiplicando: o mais rápido da loja (com peças suficientes para valer)
+  if(r && r.comLog && rt){
+    if(!r.__ritTipo || r.__ritTipo.id !== l.id){
+      const t = {id:l.id, peca:[], mult:[]};
+      (r.pessoas || []).forEach(o=>{ const po = robo.pessoas.find(x=>x.id === l.id && mesmoNomeFlex(x.nome, o.nome)); if(!po) return;
+        let x = null; try{ x = ritmoDaPessoa(r, o, po); }catch(e){}
+        if(!x) return; const k = normalizarNome(o.nome);
+        ['peca', 'mult'].forEach(c=>{ if(x[c] && x[c].ih && x[c].pecas >= 300) t[c].push({k, ih:x[c].ih}); }); });
+      r.__ritTipo = t;
+    }
+    const k = normalizarNome(pr ? pr.nome : nome);
+    [['peca', 'no peça a peça'], ['mult', 'multiplicando']].forEach(([c, txt])=>{
+      const lista = r.__ritTipo[c]; if(lista.length < 3) return;
+      const eu = lista.find(x=>x.k === k); if(!eu) return;
+      if(lista.every(x=>x === eu || x.ih < eu.ih)) out.push(`🌟 Mais ${rapido} da loja ${txt}`);
+    });
+  }
+  // setor: o mais rápido de quem contou aquele setor (pelo menos 2 outros no setor)
+  const R = pr && ritmoSetoresLoja(l, r);
+  if(R){
+    const k = normalizarNome(pr.nome);
+    const venceu = (R.porPessoa[k] || []).filter(x=>x.ih && x.m >= 30).filter(x=>{ const outros = (R.porSetor[x.s] || []).filter(o=>o.k !== k && o.ih);
+      return outros.length >= 2 && outros.every(o=>o.ih < x.ih); }).sort((a, b)=>b.p - a.p)[0];
+    if(venceu) out.push(`🌟 Mais ${rapido} da loja ${fraseSetor(venceu.s, 1)}`);
+  }
+  // melhor ritmo dele nas últimas lojas (pelo menos 3 anteriores do mesmo tipo)
+  if(pRobo.ih){
+    const hoje = dataParaChave(l.data), seg = segDaLoja(l);
+    const ant = robo.pessoas.filter(p=>p !== pRobo && p.id !== l.id && p.ih > 0 && mesmoNomeFlex(p.nome, nome))
+      .map(p=>({p, lj:robo.lojas.find(x=>x.id === p.id)})).filter(x=>x.lj && segDaLoja(x.lj) === seg && dataParaChave(x.lj.data) < hoje)
+      .sort((a, b)=>dataParaChave(b.lj.data) - dataParaChave(a.lj.data)).slice(0, 9);
+    if(ant.length >= 3 && ant.every(x=>x.p.ih < pRobo.ih)) out.push(`🌟 Melhor ritmo ${flexGen(nome, 'dele', 'dela', 'dele(a)')} nas últimas ${ant.length + 1} lojas`);
+  }
+  return out.slice(0, 2);
+}
+
 // o texto do resumo (curto, sem formalidade); o que ele marcar entra junto
 function textoResumoConferente(l, r, pr, pRobo){
   const n = notaResumo(l.id, pRobo ? pRobo.nome : pr.nome);
@@ -8497,21 +8586,18 @@ function textoResumoConferente(l, r, pr, pRobo){
     linhas.push(f + '.');
   }
   if(treinoSemSetor) linhas.push(`Em treinamento: primeira vez contando ${listaE(tr.setores.map(x=>x.toLowerCase()))}.`);
-  // 2) números
+  // 2) números (03/12, formato do Elton: sem meta e sem índice de ritmo; cada informação na sua linha)
+  const iBloco2 = linhas.length;
   if(pRobo){
-    const eq = equipeLojaRobo(l), ps = pessoasDaLojaRobo(l.id), pos = ps.indexOf(pRobo) + 1;
-    let t = `${fmtN(pRobo.pecas)} peças | ${fmtN(pRobo.ih)} ip/h`;
-    if(eq.meta && pRobo.ih) t += pRobo.ih >= eq.meta ? ' (acima da meta)' : ` (abaixo da meta de ${fmtN(eq.meta)})`;
-    if(pos > 0 && ps.length > 1) t += ` · ${pos}º de ${ps.length} na loja`;
-    linhas.push(t);
+    const ps = pessoasDaLojaRobo(l.id), pos = ps.indexOf(pRobo) + 1;
+    linhas.push(`${fmtN(pRobo.pecas)} peças | ${fmtN(pRobo.ih)} ip/h`);
+    if(pos > 0 && ps.length > 1) linhas.push(`${pos}º de ${ps.length} na loja`);
+    const cmp = comparacaoComEle(l, pRobo); if(cmp) linhas.push(cmp);
     const rt = ritmoDaPessoa(r, pr, pRobo);
     const partes = [rt && rt.peca && rt.peca.ih ? `peça a peça ${fmtN(rt.peca.ih)} ip/h` : '', rt && rt.mult && rt.mult.ih ? `multiplicando ${fmtN(rt.mult.ih)} ip/h` : ''].filter(Boolean);
     if(partes.length) linhas.push(partes.join(' · ').replace(/^./, c=>c.toUpperCase()));
-    const an = pr && pr.an;
-    if(an && an.ix){
-      linhas.push(`Ritmo nas seções: índice ${fmtIx(an.ix)} (${textoIndice(an.ix)})${an.pe ? ` · ${an.pe} parcial(is) errada(s)` : ''}`);
-      if(an.fora && an.fora.length) linhas.push('Seções muito acima do esperado: ' + an.fora.map(f=>`${f[0]}${f[1] ? ' ' + f[1].toLowerCase() : ''} (${f[2]} min, esperado ${f[3]})`).join(' · '));
-    }
+    const sr = setorQueMaisRendeu(l, r, pr); if(sr) linhas.push(sr.txt);
+    destaquesResumo(l, r, pr, pRobo, pos, ps, rt, sr).forEach(d=>linhas.push(d));
   }
   // 3) erros
   if(l.errosItens !== null && l.errosItens !== undefined && pRobo){
@@ -8534,7 +8620,9 @@ function textoResumoConferente(l, r, pr, pRobo){
   const obs = OBS_RESUMO.filter(o=>n.obs.includes(o.k) && o.txt).map(o=>o.txt);
   if(obs.length) linhas.push(obs.join(' '));
   if(n.nota && n.nota.trim()) linhas.push(n.nota.trim());
-  return linhas.join('\n');
+  // nome + o que contou ficam juntos; daí para baixo, uma linha em branco entre cada informação
+  const resto = linhas.slice(iBloco2);
+  return linhas.slice(0, iBloco2).join('\n') + (resto.length ? '\n\n' + resto.join('\n\n') : '');
 }
 
 // tela do conferente dentro da loja: resumo + erros + observações + texto pronto
@@ -8552,7 +8640,7 @@ async function abrirConferenteLoja(id, nome){
     <p class="hint" data-treino-dica style="margin:4px 2px 0"></p>
     <input type="text" data-nota placeholder="Observação sua (opcional)" style="margin-top:8px">
     <div class="section-title">Texto pronto</div>
-    <textarea data-texto rows="7" class="texto-resumo"></textarea>
+    <textarea data-texto rows="11" class="texto-resumo"></textarea>
     <div class="acoes"><button class="btn small" type="button" data-copiar>Copiar</button><button class="btn small secondary" type="button" data-whats>WhatsApp</button>
       <button class="btn small secondary" type="button" data-refazer>Refazer texto</button><button class="btn small secondary" type="button" data-ficha>Ficha</button></div>`,
     'Fechar', ()=>{});
@@ -8643,7 +8731,7 @@ async function abrirResumoEquipe(id){
   ta.value = `*Resumo da equipe · ${l.loja}${l.num ? ' | ' + l.num : ''} · ${l.data}*\n\n` + ps.map(p=>{
     const nt = notaResumo(id, p.nome);
     return nt.texto || textoResumoConferente(l, r, pessoaDoResumo(r, p.nome) || {nome:p.nome, blocos:[]}, p);
-  }).join('\n\n');
+  }).join('\n\n\n');
 }
 async function abrirMapaLoja(id){
   const l = robo.lojas.find(x=>x.id===id); if(!l) return;
@@ -12319,7 +12407,7 @@ if(robo.link) atualizarDoRobo(false);
 mostrarAvisoArquivo();
 iniciarNuvem();
 </script>
-<div id="versaoApp" style="text-align:center;font-size:11px;opacity:.55;margin:10px 0 96px">Versão do app: 02/12/2026 22:40</div>
+<div id="versaoApp" style="text-align:center;font-size:11px;opacity:.55;margin:10px 0 96px">Versão do app: 03/12/2026 15:20</div>
 <script>
 if('serviceWorker' in navigator && (location.protocol==='https:' || location.hostname==='localhost')){
   window.addEventListener('load', ()=>{ navigator.serviceWorker.register('./sw.js', {scope:'./'}).catch(()=>{}); });
