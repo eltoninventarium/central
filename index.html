@@ -922,6 +922,8 @@ section#presenca .pill-btns .pill{font-size:.7rem;padding:8px 0;letter-spacing:-
 .f2-tudo{margin-top:12px;border-top:1px solid var(--border);padding-top:6px;}
 .f2-tudo > summary{cursor:pointer;font-weight:700;padding:8px 0;}
 .f2-linha{font-size:.84rem;margin:4px 2px;}
+.f2-cad{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 2px;}
+.f2-cad .pill{flex:0 0 auto;}
 .par-nomes{border-bottom:1px solid var(--border);padding:9px 0;}
 .par-nomes:last-of-type{border-bottom:0;}
 .par-nomes .par-n{margin-bottom:3px;}
@@ -6540,6 +6542,7 @@ function editarPessoaNivel(nome, preNome, preNivel, preDesl){
     cadIdx = null; try{ renderEquipe(); renderQuadro(); }catch(e){}
     if(novo && !preNome) abaNivel = nv;
     renderNiveis();
+    try{ if(ui.view === 'fichas') renderFichas(); }catch(e){}
     toast(`${nomeF}: ${ops.find(o=>o[0] === nv)[1]}${genero ? ' · ' + genero.toLowerCase() : ''}${desl ? ' · desligado(a)' : ''}.`);
   });
   if(novo) setTimeout(()=>{ const i = box.querySelector('#edNome'); if(i) i.focus(); }, 50);
@@ -6769,6 +6772,7 @@ function alternarDesligado(nome, tipo){
   }
   saveDB(db); nomesConhecidosCache = null;
   renderQuadro(); try{ renderEquipe(); rerenderViagem(); renderRobo(); }catch(e){}
+  try{ if(ui.view === 'fichas') renderFichas(); }catch(e){}
 }
 function levarNiveisParaEscala(){
   const cs = confirmadosNiveis(); if(!cs.length) return;
@@ -9225,6 +9229,7 @@ function renderFichaAberta(todas, rankNota){
     <div class="ficha-topo"><div class="ficha-av">${esc((()=>{ const t = String(x.nome || '').trim().split(/\s+/).filter(Boolean); return ((t[0] || '?')[0] + (t.length > 1 ? t[t.length - 1][0] : '')).toUpperCase(); })())}</div>
       <div style="min-width:0"><h2>${esc(nomeProprio(x.nome))}${seloDev(x.nome)}</h2><p class="hint">${sub}</p></div>
       <div class="ficha-nota" style="--p:${ind.nota}"><span>${ind.nota}</span><small>nota</small></div></div>
+    ${htmlAcoesCadFicha(x)}
     ${htmlFicha2(f, x)}
     ${whats}
     ${emDesenv(x.nome) ? `<div class="section-title">🌱 Plano de desenvolvimento</div>${htmlPlano(planoDe(x.nome), false, true)}` : ''}
@@ -9247,6 +9252,15 @@ function renderFichaAberta(todas, rankNota){
    Ritmo sempre comparado com a EQUIPE no mesmo setor e na mesma loja (100% = igual à equipe), para loja fácil/difícil
    não enganar. Vem dos perfis do robô (lojas com a pasta CONTROLE). Multiplicando × peça a peça: pelo que o coletor
    gravou (seção com BIPADAS = 0 = multiplicada); sem isso, pelo tipo do setor (estoque, geladeira, bomboniere…). */
+// ✏️ Categoria / nível e Desligar direto da ficha (02/12, pedido do Elton). Os mesmos do Quadro da equipe; só o criador.
+// Quem está fora do cadastro: + Cadastrar e Desligar (cadastra já como desligado). Desligado(a): Reativar.
+function htmlAcoesCadFicha(x){
+  if(!souCriador()) return '';
+  const n = esc(x.nome);
+  if(x.tipo === 'fora') return `<div class="f2-cad"><button class="pill presente" type="button" data-fora-add="${n}" data-fora-nv="">+ Cadastrar</button><button class="pill falta" type="button" data-fora-desl="${n}">Desligar</button></div>`;
+  const desl = !!(x.cad && x.cad.desligado);
+  return `<div class="f2-cad">${desl ? '' : `<button class="pill" type="button" data-nivel-editar="${n}">✏️ Categoria / nível</button>`}<button class="pill ${desl ? 'presente' : 'falta'}" type="button" data-desligar="${n}" data-tipo="${esc(x.tipo)}">${desl ? 'Reativar' : 'Desligar'}</button></div>`;
+}
 let fichaPerfCache = null;
 function pedirPerfisFicha(){
   if(!robo.link || perfisBaixando) return;
@@ -9378,7 +9392,7 @@ function htmlFicha2(f, x){
     const w = s.rel ? Math.round((Math.max(0.5, Math.min(1.5, s.rel)) - 0.5) * 100) : 0;
     const info = [s.lojas ? `${s.lojas} loja(s)` : '', s.dist ? `distribuído ${s.dist}×` : '', s.rel && s.ih ? fmtN(s.ih) + ' ip/h' : '',
       s.erroLoja !== null ? `${fmtErrTip(s.erroLoja)} erro/loja${s.erroEq !== null ? ` (equipe ${fmtErrTip(s.erroEq)})` : ''}` : '', s.av ? textoAval(s.av) : ''].filter(Boolean).join(' · ');
-    return `<div class="f2-setor"><div class="f2-s-top"><b>${esc(s.s)}</b>${s.rel ? `<span class="f2-s-pct ${clsRel(s.rel)}">${pctEquipe(s.rel)}${Math.abs(s.rel - 1) >= 0.03 ? '' : ' à equipe'}</span>` : '<span class="f2-s-pct sem">sem medida de ritmo</span>'}</div>
+    return `<div class="f2-setor"><div class="f2-s-top"><b>${esc(s.s)}</b>${s.rel ? `<span class="f2-s-pct ${clsRel(s.rel)}">${pctEquipe(s.rel) === 'igual' ? 'igual à equipe' : pctEquipe(s.rel)}</span>` : '<span class="f2-s-pct sem">sem medida de ritmo</span>'}</div>
       <div class="f2-s-bar" title="ritmo comparado com a equipe no mesmo setor e loja">${s.rel ? `<span class="${s.rel >= 1.05 ? 'bom' : s.rel <= 0.95 ? 'fraco' : ''}" style="width:${w}%"></span>` : ''}<i></i></div>
       <small>${info || 'pouco tempo no setor'}</small></div>`;
   };
@@ -12305,7 +12319,7 @@ if(robo.link) atualizarDoRobo(false);
 mostrarAvisoArquivo();
 iniciarNuvem();
 </script>
-<div id="versaoApp" style="text-align:center;font-size:11px;opacity:.55;margin:10px 0 96px">Versão do app: 02/12/2026 20:50</div>
+<div id="versaoApp" style="text-align:center;font-size:11px;opacity:.55;margin:10px 0 96px">Versão do app: 02/12/2026 22:40</div>
 <script>
 if('serviceWorker' in navigator && (location.protocol==='https:' || location.hostname==='localhost')){
   window.addEventListener('load', ()=>{ navigator.serviceWorker.register('./sw.js', {scope:'./'}).catch(()=>{}); });
