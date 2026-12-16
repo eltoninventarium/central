@@ -12385,7 +12385,7 @@ function gerarFolhaCod(cli, l, tipo, modMm){
   const letraDe = o => letraK(kDe.get(o.x));
   const cels = itens.map(o=>{ const extra = String(o.cb.texto) !== String(o.it.c) ? 'int. ' + esc(o.it.c) : (o.ean && !o.usaEan ? 'EAN ' + esc(o.ean) : '');
     const txt = `${svgBarras(o.cb, mod, mod >= 0.6 ? 20 : 15, 'mm', QUIET_FOLHA)}<div class="fi-num"><i></i><b>${esc(o.cb.texto)}</b><small>${extra}</small></div>
-      <div class="fi-desc">${esc(o.it.d || o.x[1] || '')}</div>${avisoCurtoCod(cli, o.it) ? `<div class="fi-aviso">⛔ ${esc(avisoCurtoCod(cli, o.it))}</div>` : ''}`;
+      <div class="fi-desc">${esc(o.it.d || o.x[1] || '')}</div>${avisoCurtoCod(cli, o.it) ? `<div class="fi-aviso">ATENÇÃO: ${esc(avisoCurtoCod(cli, o.it))}</div>` : ''}`;
     const lg = o.larg > 88 ? ' larga' : '';
     return o.foto ? `<div class="fi-cel com-foto${lg}"><div class="fi-foto"><img src="${o.foto}" alt="">${fotoParecida(cli, o.it.c) ? '<small>foto parecida</small>' : ''}</div><div class="fi-txt">${txt}</div></div>` : `<div class="fi-cel${lg}">${txt}</div>`; });
   // em ordem alfabética: um bloco por letra (a letra nunca fica sozinha no pé da página)
@@ -12456,7 +12456,7 @@ if(robo.link) atualizarDoRobo(false);
 mostrarAvisoArquivo();
 iniciarNuvem();
 </script>
-<div id="versaoApp" style="text-align:center;font-size:11px;opacity:.55;margin:10px 0 96px">Versão do app: 16/12/2026 14:30</div>
+<div id="versaoApp" style="text-align:center;font-size:11px;opacity:.55;margin:10px 0 96px">Versão do app: 16/12/2026 20:30</div>
 <script>
 if('serviceWorker' in navigator && (location.protocol==='https:' || location.hostname==='localhost')){
   window.addEventListener('load', ()=>{ navigator.serviceWorker.register('./sw.js', {scope:'./'}).catch(()=>{}); });
