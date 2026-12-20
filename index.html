@@ -8553,7 +8553,15 @@ function destaquesResumo(l, r, pr, pRobo, pos, ps, rt, sr){
 }
 
 // o texto do resumo (curto, sem formalidade); o que ele marcar entra junto
-function textoResumoConferente(l, r, pr, pRobo){
+// 20/12: o texto de cada conferente (o que vai pelo WhatsApp) começa com a loja e a data.
+// No "Resumo da equipe" a loja e a data já vão uma vez só no topo, então lá o texto de cada pessoa vai sem esse cabeçalho.
+function cabecalhoResumoConf(l){ return `*${l.loja}${l.num ? ' | ' + l.num : ''} · ${l.data}*`; }
+const temCabecalhoResumo = (l, t) => { const p = String(t || '').split('\n')[0]; return p === cabecalhoResumoConf(l) || (!!l.data && p.includes(l.data)); };
+// texto salvo antes desta versão (sem loja/data): ganha o cabeçalho
+function comCabecalhoResumo(l, t){ return !t || temCabecalhoResumo(l, t) ? t : cabecalhoResumoConf(l) + '\n\n' + t; }
+// para o "Resumo da equipe": tira o cabeçalho da 1ª linha (ele já está no topo)
+function semCabecalhoResumo(l, t){ return t && temCabecalhoResumo(l, t) ? String(t).split('\n').slice(1).join('\n').replace(/^\s+/, '') : t; }
+function textoResumoConferente(l, r, pr, pRobo, semCab){
   const n = notaResumo(l.id, pRobo ? pRobo.nome : pr.nome);
   const nome = pRobo ? pRobo.nome : pr.nome;
   const linhas = [];
@@ -8634,7 +8642,8 @@ function textoResumoConferente(l, r, pr, pRobo){
   if(n.nota && n.nota.trim()) linhas.push(n.nota.trim());
   // nome + o que contou ficam juntos; daí para baixo, uma linha em branco entre cada informação
   const resto = linhas.slice(iBloco2);
-  return linhas.slice(0, iBloco2).join('\n') + (resto.length ? '\n\n' + resto.join('\n\n') : '');
+  const corpo = linhas.slice(0, iBloco2).join('\n') + (resto.length ? '\n\n' + resto.join('\n\n') : '');
+  return semCab ? corpo : cabecalhoResumoConf(l) + '\n\n' + corpo;
 }
 
 // tela do conferente dentro da loja: resumo + erros + observações + texto pronto
@@ -8679,7 +8688,7 @@ async function abrirConferenteLoja(id, nome){
       const i = sts.findIndex(x=>x === ps.dataset.setor); const el = div.querySelector(`[data-aval-i="${i}"]`); if(!el) return;
       el.querySelector('[data-aval-corpo]').hidden = false; if(el.scrollIntoView) el.scrollIntoView({behavior:'smooth', block:'center'}); }; });
   };
-  const atualizarTexto = (forcar)=>{ if(nt.texto && !forcar) { ta.value = nt.texto; return; } ta.value = textoResumoConferente(l, r || {pessoas:[], mapa:[]}, pr() || {nome, blocos:[]}, pRobo); };
+  const atualizarTexto = (forcar)=>{ if(nt.texto && !forcar) { ta.value = comCabecalhoResumo(l, nt.texto); return; } ta.value = textoResumoConferente(l, r || {pessoas:[], mapa:[]}, pr() || {nome, blocos:[]}, pRobo); };
   pintarObs(); atualizarTexto(); if(l.resumo !== 'PRONTO') pintarAval();
   // erros (lista que já existia)
   const lista = pRobo ? errosDaPessoa(id, pRobo.nome) : [];
@@ -8742,7 +8751,7 @@ async function abrirResumoEquipe(id){
   const ps = pessoasDaLojaRobo(id);
   ta.value = `*Resumo da equipe · ${l.loja}${l.num ? ' | ' + l.num : ''} · ${l.data}*\n\n` + ps.map(p=>{
     const nt = notaResumo(id, p.nome);
-    return nt.texto || textoResumoConferente(l, r, pessoaDoResumo(r, p.nome) || {nome:p.nome, blocos:[]}, p);
+    return nt.texto ? semCabecalhoResumo(l, nt.texto) : textoResumoConferente(l, r, pessoaDoResumo(r, p.nome) || {nome:p.nome, blocos:[]}, p, true);
   }).join('\n\n\n');
 }
 async function abrirMapaLoja(id){
@@ -12456,7 +12465,7 @@ if(robo.link) atualizarDoRobo(false);
 mostrarAvisoArquivo();
 iniciarNuvem();
 </script>
-<div id="versaoApp" style="text-align:center;font-size:11px;opacity:.55;margin:10px 0 96px">Versão do app: 16/12/2026 20:30</div>
+<div id="versaoApp" style="text-align:center;font-size:11px;opacity:.55;margin:10px 0 96px">Versão do app: 20/12/2026 18:40</div>
 <script>
 if('serviceWorker' in navigator && (location.protocol==='https:' || location.hostname==='localhost')){
   window.addEventListener('load', ()=>{ navigator.serviceWorker.register('./sw.js', {scope:'./'}).catch(()=>{}); });
