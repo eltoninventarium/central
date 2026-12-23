@@ -318,6 +318,14 @@ body.modo-colega .so-criador{display:none !important;}
 .acoes{display:flex;flex-wrap:wrap;}
 .sheet{position:fixed;left:12px;right:12px;bottom:calc(84px + env(safe-area-inset-bottom,0px));z-index:60;max-height:calc(100vh - 140px);background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:14px;box-shadow:0 6px 24px rgba(0,0,0,.3);max-width:560px;margin:0 auto;max-height:75vh;overflow:auto;}
 .sheet .titulo{font-weight:700;font-size:.95rem;}
+.pessoa-nome small.hist.fal{cursor:pointer;}
+.pessoa-nome small.hist.fal.alta{color:var(--danger);font-weight:600;}
+.pessoa-nome small.hist.fal.media{color:var(--warn);}
+.fal-aviso div{margin-bottom:4px;}
+.fal-linha{display:flex;gap:10px;padding:6px 0;border-bottom:1px solid var(--border);font-size:.86rem;}
+.fal-linha b{flex:0 0 86px;font-weight:600;}
+.fal-linha small{display:block;}
+.tab-faltas td:not(:first-child),.tab-faltas th:not(:first-child){text-align:center;white-space:nowrap;}
 .pessoa-nome small.hist{display:block;font-size:.72rem;font-weight:400;color:var(--muted);margin-top:2px;}
 .setor-titulo{display:flex;align-items:center;justify-content:space-between;gap:8px;}
 .setor-titulo .pill{font-size:.72rem;flex-shrink:0;}
@@ -1172,25 +1180,26 @@ section#presenca .pill-btns .pill{font-size:.7rem;padding:8px 0;letter-spacing:-
 
   <!-- ================= LOJA: HISTÓRICO ================= -->
   <section id="historico" class="view">
-    <div class="card">
-      <h2>Histórico das lojas</h2>
-      <p class="hint" id="resumoHistorico"></p>
-      <div class="acoes"><button class="btn secondary" onclick="exportarHistoricoExcel()">Exportar Excel</button></div>
-    </div>
-    <div class="card">
-      <h2>Por pessoa</h2>
-      <div class="row">
-        <div style="flex:2"><input type="text" id="buscaHist" placeholder="Buscar nome" oninput="renderTabelaHist()"></div>
-        <div><select id="ordemHist" class="full" onchange="renderTabelaHist()">
-          <option value="faltas">Mais faltas</option><option value="nome">Nome (A-Z)</option><option value="lojas">Mais lojas</option>
-        </select></div>
+    <div class="card" id="cardFaltas">
+      <h2>Relação de faltas</h2>
+      <p class="hint" id="resumoFaltas"></p>
+      <select id="quemFaltas" class="full" onchange="faltasQuem=this.value;renderFaltas()" aria-label="Quem mostrar"><option value="todos">Todos os conferentes</option><option value="escala">Minha escala</option></select>
+      <div class="row" style="margin-top:8px">
+        <div><select id="periodoFaltas" class="full" onchange="renderFaltas()" aria-label="Período">
+          <option value="30">Últimos 30 dias</option><option value="90" selected>Últimos 90 dias</option><option value="0">Todo o período</option></select></div>
+        <div><select id="ordemHist" class="full" onchange="renderFaltas()" aria-label="Ordem">
+          <option value="faltas">Mais faltas</option><option value="pct">Maior %</option><option value="ultima">Falta mais recente</option><option value="nome">Nome (A-Z)</option></select></div>
       </div>
-      <p class="hint">Toque num nome para ver as lojas e os setores daquela pessoa. Coordenadores não entram nestas contas.</p>
+      <input type="text" id="buscaHist" placeholder="Buscar nome" oninput="renderFaltas()" style="margin-top:8px">
+      <p class="hint">🔴 costuma faltar (3 ou mais faltas e 20% ou mais das lojas) · 🟡 atenção (2 ou mais e 10%). Toque no nome para ver as datas.</p>
       <div class="wrap-table" id="tabelaHist"></div>
+      <div id="semRelatorio" style="margin-top:8px"></div>
+      <div class="acoes" style="margin-top:8px"><button class="btn small" type="button" onclick="exportarFaltasPNG()">🖼️ Imagem</button><button class="btn small secondary" type="button" onclick="exportarHistoricoExcel()">Excel</button></div>
     </div>
     <div id="detalheHist"></div>
     <div class="card">
       <h2>Lojas salvas</h2>
+      <p class="hint" id="resumoHistorico"></p>
       <div id="listaHist"></div>
     </div>
   </section>
@@ -4131,12 +4140,11 @@ function renderPresenca(){
   let html = `<div class="card" id="cardPresenca"><h2>${esc(loja.nome || 'Equipe')}${loja.inicio ? ` <small class="hint">· início ${esc(loja.inicio)}</small>` : ''}</h2>
     ${!loja.inicio ? '<p class="hint">Preencha o "Início programado" acima para o app marcar os atrasos.</p>' : ''}
     <div class="resumo" style="--n:${caixasResumo(c).length}">${caixasResumo(c).map(([k,v,cl,det],ix)=>`<div class="item ${cl} clicavel" role="button" tabindex="0" data-caixa="${esc(k)}" style="--span:${spansCaixas(caixasResumo(c).length)[ix]}">${k}<b>${v}</b>${det?`<small>${det}</small>`:''}</div>`).join('')}</div>
-    <p class="hint" style="margin:4px 2px 0">Toque num quadro para ver os nomes.</p>${avisoDevHtml(loja.pessoas.filter(p=>!p.coordenador && !['falta','atestado','transferido'].includes(p.presenca)).map(p=>p.nome))}`;
+    <p class="hint" style="margin:4px 2px 0">Toque num quadro para ver os nomes.</p>${avisoDevHtml(loja.pessoas.filter(p=>!p.coordenador && !['falta','atestado','transferido'].includes(p.presenca)).map(p=>p.nome))}${avisoFaltasHtml(loja.pessoas)}`;
   const est = estatisticasHistorico();
   ordemPresenca().forEach(({p,i})=>{
     const e = !p.coordenador && est[normalizarNome(p.nome)];
-    const hist = (e && (e.falta + e.atestado) > 0)
-      ? `<small class="hist">Histórico: ${e.falta} falta(s)${e.atestado ? ' · ' + e.atestado + ' atestado(s)' : ''} em ${e.lojas} loja(s)</small>` : '';
+    const hist = p.coordenador ? '' : linhaFaltasHtml(p.nome);   // só o Relatório de Gestão (22/12)
     const marcaTransf = p.presenca==='transferido' ? `<small class="hist">Transferido → ${esc(p.transferidoPara || 'outra loja')}</small>` : '';
     const marcaRec = p.recebidoDe ? `<small class="hist">Veio de ${esc(p.recebidoDe)}</small>` : '';
     const marcaAtraso = p.presenca==='presente' && !p.coordenador
@@ -4562,7 +4570,7 @@ let historico = lsGet(HIST_KEY, []);
 if(!Array.isArray(historico)) historico = [];
 historico.forEach(r=>{ if(r) corrigirChavesSetores(r.setores); });
 let histRef = null;
-let pessoaHistAberta = null, registroHistAberto = null;
+let registroHistAberto = null;
 
 function historicoAtivo(){ return historico.filter(r=>r && !r.excluido); }
 function salvarHistoricoLocal(){ lsSet(HIST_KEY, historico); }
@@ -4692,7 +4700,7 @@ function estatisticasHistorico(){
         const x = e.setores[ks] || (e.setores[ks] = {nome:s, n:0, ultima:0});
         x.n++; x.ultima = dataParaChave(r.data);
       });
-      e.registros.push({id:r.id, data:r.data, loja:r.loja, presenca:p.presenca, transferidoPara:p.transferidoPara, recebidoDe:p.recebidoDe, atraso:p.atraso||0, chegada:p.chegada||'', setores:setorDe[k] || []});
+      e.registros.push({id:r.id, data:r.data, loja:r.loja, codigo:r.codigo, presenca:p.presenca, transferidoPara:p.transferidoPara, recebidoDe:p.recebidoDe, atraso:p.atraso||0, chegada:p.chegada||'', setores:setorDe[k] || []});
     });
   });
   return est;
@@ -4731,58 +4739,31 @@ function contarRegistro(r){
 }
 function renderHistorico(){
   const regs = historicoAtivo().sort((a,b)=>dataParaChave(b.data)-dataParaChave(a.data) || (b.atualizadoEm||0)-(a.atualizadoEm||0));
-  const est = estatisticasHistorico();
   document.getElementById('resumoHistorico').textContent = regs.length
-    ? `${regs.length} loja(s) salva(s) · ${Object.keys(est).length} pessoa(s) no histórico`
+    ? `${regs.length} loja(s) com a presença e os setores marcados no app. As faltas são as do Relatório de Gestão, quando ele já chegou.`
     : 'Nenhuma loja salva ainda. Ao fim da contagem, toque em "Salvar no histórico" na aba Presença ou Setores.';
   document.getElementById('listaHist').innerHTML = regs.length ? regs.map(r=>{
-    const c = contarRegistro(r);
+    const c = contarRegistro(r), lr = lojaRoboDoRegistro(r), rg = lr && temRelatorioGestao(lr);
     return `<div class="pessoa-row"><span class="pessoa-nome"><b>${esc(r.data)} · ${esc(r.loja)}</b>
-      <small class="hist">${c.escalados} escalados · ${c.presentes} presentes · ${c.faltas} faltas${c.transferidos ? ' · ' + c.transferidos + ' transferido(s)' : ''}${r.modelo ? ' · ' + esc(r.modelo) : ''}</small></span>
+      <small class="hist">${c.escalados} escalados · ${c.presentes} presentes · ${rg ? faltasDaLoja(lr).length + ' faltas' : c.faltas + ' faltas no app'}${c.transferidos ? ' · ' + c.transferidos + ' transferido(s)' : ''}${r.modelo ? ' · ' + esc(r.modelo) : ''}</small></span>
       <span class="pill-btns"><button class="pill" data-ver="${esc(r.id)}">Ver</button><button class="pill remover" data-excluir="${esc(r.id)}">Excluir</button></span></div>`;
   }).join('') : '<p class="hint">—</p>';
-  renderTabelaHist(est);
-  renderDetalheHist(est);
+  renderFaltas();
+  renderDetalheHist();
 }
-function renderTabelaHist(est){
-  est = est || estatisticasHistorico();
-  const busca = normalizarNome(document.getElementById('buscaHist').value);
-  const ordem = document.getElementById('ordemHist').value;
-  let lista = Object.values(est).filter(e=>!busca || e.chave.includes(busca));
-  const pct = e=> (e.lojas - e.transferido) > 0 ? Math.round(100 * e.presente / (e.lojas - e.transferido)) : 0; // transferência não pesa
-  lista.sort(ordem==='nome' ? (a,b)=>a.nome.localeCompare(b.nome,'pt-BR')
-    : ordem==='lojas' ? (a,b)=>b.lojas-a.lojas || a.nome.localeCompare(b.nome,'pt-BR')
-    : (a,b)=>(b.falta+b.atestado)-(a.falta+a.atestado) || a.nome.localeCompare(b.nome,'pt-BR'));
-  document.getElementById('tabelaHist').innerHTML = lista.length
-    ? `<table><thead><tr><th>Nome</th><th>Lojas</th><th>Pres.</th><th>Faltas</th><th>Atest.</th><th>% pres.</th></tr></thead><tbody>${
-        lista.map(e=>`<tr class="linha-clicavel" data-pessoa="${esc(e.chave)}"><td>${esc(e.nome)}</td><td>${e.lojas}</td><td>${e.presente}</td><td>${e.falta}</td><td>${e.atestado}</td><td>${pct(e)}%</td></tr>`).join('')
-      }</tbody></table>`
-    : '<p class="hint">Ninguém encontrado.</p>';
-}
-function renderDetalheHist(est){
+function renderDetalheHist(){
   const div = document.getElementById('detalheHist');
-  if(pessoaHistAberta){
-    const e = (est || estatisticasHistorico())[pessoaHistAberta];
-    if(!e){ pessoaHistAberta = null; div.innerHTML = ''; return; }
-    const top = setoresMaisFrequentes(e, 5);
-    div.innerHTML = `<div class="card" id="cardDetalheHist"><h2>${esc(e.nome)}</h2>
-      <p class="hint">${e.lojas} loja(s) · ${e.presente} presença(s) · ${e.falta} falta(s) · ${e.atestado} atestado(s)${e.transferido ? ' · ' + e.transferido + ' transferência(s)' : ''}${e.outros ? ' · ' + e.outros + ' sem status final' : ''}</p>
-      <p class="hint">Setores onde mais contou: ${top.length ? top.map(x=>`${esc(x.nome)} (${x.n}×)`).join(', ') : 'nenhum registrado'}</p>
-      <div class="wrap-table"><table><thead><tr><th>Data</th><th>Loja</th><th>Status</th><th>Setor</th></tr></thead><tbody>${
-        e.registros.slice().reverse().map(x=>`<tr><td>${esc(x.data)}</td><td>${esc(x.loja)}${x.recebidoDe ? ` <span class="hint">(veio de ${esc(x.recebidoDe)})</span>` : ''}</td><td>${rotuloHist(x)}</td><td>${x.setores.map(esc).join(', ') || '—'}</td></tr>`).join('')
-      }</tbody></table></div>
-      <button class="btn secondary" onclick="pessoaHistAberta=null;renderDetalheHist()">Fechar</button></div>`;
-    return;
-  }
   if(registroHistAberto){
     const r = historicoAtivo().find(x=>x.id===registroHistAberto);
     if(!r){ registroHistAberto = null; div.innerHTML = ''; return; }
+    const lr = lojaRoboDoRegistro(r), rg = lr && temRelatorioGestao(lr), fs = rg ? faltasDaLoja(lr) : [];
     const setorDe = {};
     Object.entries(r.setores||{}).forEach(([s,ns])=>ns.forEach(n=>{ const k = normalizarNome(n); (setorDe[k] = setorDe[k] || []).push(s); }));
     const c = contarRegistro(r);
     div.innerHTML = `<div class="card" id="cardDetalheHist"><h2>${esc(r.loja)} · ${esc(r.data)}</h2>
-      <p class="hint">${c.escalados} escalados · ${c.presentes} presentes · ${c.faltas} faltas${c.transferidos ? ' · ' + c.transferidos + ' transferido(s)' : ''}${r.modelo ? ' · modelo ' + esc(r.modelo) : ''}</p>
-      <p class="hint">Marcou algo errado? Toque em "Corrigir" na linha da pessoa.</p>
+      <p class="hint">Marcado no app: ${c.escalados} escalados · ${c.presentes} presentes · ${c.faltas} faltas${c.transferidos ? ' · ' + c.transferidos + ' transferido(s)' : ''}${r.modelo ? ' · modelo ' + esc(r.modelo) : ''}</p>
+      <p class="hint">${rg ? `❌ <b>Faltas no Relatório de Gestão (${fs.length}):</b> ${fs.map(f=>esc(nomeProprio(f.nome)) + (f.atestado ? ' (atestado)' : '')).join(', ') || 'nenhuma'}. É o que vale no histórico de faltas.` : 'O Relatório de Gestão desta loja ainda não chegou: as faltas daqui não entram no histórico de faltas.'}</p>
+      <p class="hint">Marcou algo errado na Presença? Toque em "Corrigir" na linha da pessoa.</p>
       <div class="wrap-table"><table><thead><tr><th>Nome</th><th>Status</th><th>Setor</th><th></th></tr></thead><tbody>${
         (r.pessoas||[]).map((p,ix)=>`<tr><td>${esc(p.nome)}${p.coordenador ? ' <span class="hint">(coord.)</span>' : ''}${p.recebidoDe ? ` <span class="hint">(veio de ${esc(p.recebidoDe)})</span>` : ''}</td><td>${rotuloHist(p)}</td><td>${(setorDe[normalizarNome(p.nome)]||[]).map(esc).join(', ') || '—'}</td><td><button class="pill" data-corrigir="${ix}">Corrigir</button></td></tr>`).join('')
       }</tbody></table></div>
@@ -4798,10 +4779,6 @@ function rotuloHist(x){
   return x.presenca==='transferido' && x.transferidoPara ? `Transferido → ${esc(x.transferidoPara)}` : d.rotulo;
 }
 function abrirDetalheHist(){ renderDetalheHist(); const el = document.getElementById('cardDetalheHist'); if(el && el.scrollIntoView) el.scrollIntoView({behavior:'smooth', block:'start'}); }
-document.getElementById('tabelaHist').addEventListener('click', e=>{
-  const tr = e.target.closest('[data-pessoa]'); if(!tr) return;
-  pessoaHistAberta = tr.dataset.pessoa; registroHistAberto = null; abrirDetalheHist();
-});
 // ---- corrigir o status de uma pessoa numa loja já salva
 function abrirCorrecao(id, ix){
   const r = historicoAtivo().find(x=>x.id===id); if(!r) return;
@@ -4849,28 +4826,42 @@ document.getElementById('detalheHist').addEventListener('click', e=>{
 });
 document.getElementById('listaHist').addEventListener('click', e=>{
   const v = e.target.closest('[data-ver]'), x = e.target.closest('[data-excluir]');
-  if(v){ registroHistAberto = v.dataset.ver; pessoaHistAberta = null; abrirDetalheHist(); }
+  if(v){ registroHistAberto = v.dataset.ver; abrirDetalheHist(); }
   if(x) excluirRegistro(x.dataset.excluir);
 });
 
 async function exportarHistoricoExcel(){
   const regs = historicoAtivo().sort((a,b)=>dataParaChave(a.data)-dataParaChave(b.data));
-  if(!regs.length){ toast('O histórico ainda está vazio.'); return; }
+  const {r, xs, dias} = dadosRelacaoFaltas();
+  if(!xs.length && !regs.length){ toast('Ainda não há faltas nem lojas salvas para exportar.'); return; }
   if(!excelDisponivel()) return;
-  const est = estatisticasHistorico();
+  const est = estatisticasHistorico(), num = l => l.loja + (l.num ? ' | ' + l.num : '');
   const wb = new ExcelJS.Workbook();
-  const ws1 = wb.addWorksheet('Por pessoa');
-  const r1 = cabecalhoPlanilha(ws1, 'Histórico por pessoa', [`${regs.length} loja(s) de ${regs[0].data} a ${regs[regs.length-1].data} · coordenadores fora da conta`]);
-  const l1 = Object.values(est).sort((a,b)=>(b.falta+b.atestado)-(a.falta+a.atestado) || a.nome.localeCompare(b.nome,'pt-BR'))
-    .map(e=>[e.nome, e.lojas, e.presente, e.falta, e.atestado, e.transferido, e.outros, (e.lojas - e.transferido) > 0 ? e.presente/(e.lojas - e.transferido) : 0, setoresMaisFrequentes(e,3).map(x=>`${x.nome} (${x.n}×)`).join(', ')]);
-  tabelaExcel(ws1, r1, ['NOME','LOJAS','PRESENÇAS','FALTAS','ATESTADOS','TRANSFERÊNCIAS','SEM STATUS FINAL','% PRESENÇA','SETORES MAIS FREQUENTES'], l1, {
-    larguras:[larguraPara(l1.map(x=>x[0]), 28, 50), 8, 11, 9, 11, 15, 17, 12, larguraPara(l1.map(x=>x[8]), 26, 60)],
-    alinhar:[null,'center','center','center','center','center','center','center',null],
-    formatos:[null,null,null,null,null,null,null,'0%',null],
-    estilo:(i,j,l)=> (j===3 && l[3]) ? {fundo:'FFFFC7CE', fonte:{bold:true, color:{argb:'FF9C0006'}}} : (j===4 && l[4]) ? {fundo:'FFDDEBF7', fonte:{bold:true, color:{argb:'FF1F4E79'}}} : null,
+  const ws1 = wb.addWorksheet('Faltas por pessoa');
+  const r1 = cabecalhoPlanilha(ws1, 'Relação de faltas', [`Relatório de Gestão de ${r.lojas.com.length} loja(s) · ${periodoLojas(r.lojas.com)} · ${rotuloPeriodoFaltas(dias)}${faltasQuem === 'escala' ? ' · escala ' + (loja.nome || 'do dia') : ''}`,
+    'Costuma faltar = 3 ou mais faltas e 20% ou mais das lojas · Atenção = 2 ou mais faltas e 10% ou mais (atestado não pesa)']);
+  const l1 = xs.map(e=>{ const h = est[e.chave]; return [e.nome, e.lojas, e.presente, e.faltas, e.atestados, e.lojas ? e.nf / e.lojas : '', e.ult ? e.ult.data : '', e.nivel === 'alta' ? 'COSTUMA FALTAR' : e.nivel ? 'ATENÇÃO' : '', h ? h.atrasos || '' : '', h ? setoresMaisFrequentes(h, 3).map(x=>`${x.nome} (${x.n}×)`).join(', ') : '']; });
+  tabelaExcel(ws1, r1, ['NOME','LOJAS','PRESENÇAS','FALTAS','ATESTADOS','% FALTAS','ÚLTIMA FALTA','SITUAÇÃO','ATRASOS (APP)','SETORES MAIS FREQUENTES (APP)'], l1, {
+    larguras:[larguraPara(l1.map(x=>x[0]), 28, 50), 8, 11, 9, 11, 11, 14, 17, 14, larguraPara(l1.map(x=>x[9]), 30, 60)],
+    alinhar:[null,'center','center','center','center','center','center','center','center',null],
+    formatos:[null,null,null,null,null,'0%',null,null,null,null],
+    estilo:(i,j,l)=> (j===3 && l[3]) || (j===7 && l[7] === 'COSTUMA FALTAR') ? {fundo:'FFFFC7CE', fonte:{bold:true, color:{argb:'FF9C0006'}}} : (j===7 && l[7]) ? {fundo:'FFFCF0CC', fonte:{bold:true, color:{argb:'FF7A5200'}}} : (j===4 && l[4]) ? {fundo:'FFDDEBF7', fonte:{bold:true, color:{argb:'FF1F4E79'}}} : null,
     congelar:true });
-  const ws2 = wb.addWorksheet('Detalhado');
-  const r2 = cabecalhoPlanilha(ws2, 'Histórico detalhado', ['Uma linha por pessoa em cada loja salva']);
+  const wsF = wb.addWorksheet('Faltas loja por loja');
+  const rF = cabecalhoPlanilha(wsF, 'Faltas loja por loja', ['Uma linha por lançamento do Relatório de Gestão, conferido com a contagem']);
+  const lF = xs.flatMap(e=>e.registros.map(x=>({d:x.d, v:[x.data, DIA_SEM[(x.d + 4) % 7], num(x.l), x.l.coordenador || '', e.nome, x.st === 'falta' ? 'FALTA' : x.st === 'atestado' ? 'ATESTADO' : x.st === 'conferir' ? 'CONFERIR' : 'NÃO SOMOU', x.st === 'contou' ? `Lançado como falta, mas contou ${fmtN(x.pecas)} peças nesta loja` : x.st === 'conferir' ? 'Transferência sem contagem em loja nenhuma' : x.campo === 'entrada' && x.st !== 'outra' ? 'Estava no campo de transferência, sem contagem' : x.st === 'outra' ? 'Contou em ' + num(x.outra) + ' na mesma noite' : x.st === 'repetida' ? 'Já tem falta em outra loja na mesma noite' : '']}))).sort((a,b)=>b.d - a.d).map(x=>x.v);
+  tabelaExcel(wsF, rF, ['DATA','DIA','LOJA','COORDENADOR','NOME','SITUAÇÃO','OBS.'], lF, {
+    larguras:[12, 7, larguraPara(lF.map(x=>x[2]), 24, 48), larguraPara(lF.map(x=>x[3]), 18, 40), larguraPara(lF.map(x=>x[4]), 28, 50), 14, larguraPara(lF.map(x=>x[6]), 12, 60)],
+    alinhar:['center','center',null,null,null,'center',null], congelar:true });
+  if(r.lojas.sem.length){
+    const wsS = wb.addWorksheet('Sem relatório');
+    const rS = cabecalhoPlanilha(wsS, 'Lojas sem o Relatório de Gestão', ['Ficam fora da conta de faltas']);
+    const lS = r.lojas.sem.map(l=>[l.data, num(l), l.assunto || '']);
+    tabelaExcel(wsS, rS, ['DATA','LOJA','ASSUNTO DO E-MAIL'], lS, {larguras:[12, larguraPara(lS.map(x=>x[1]), 24, 48), larguraPara(lS.map(x=>x[2]), 24, 70)], alinhar:['center',null,null], congelar:true});
+  }
+  if(!regs.length){ await salvarExcel(wb, `Relacao de faltas - ${dataHojeArquivo()}.xlsx`); return; }
+  const ws2 = wb.addWorksheet('Presença marcada no app');
+  const r2 = cabecalhoPlanilha(ws2, 'Presença marcada no app', ['Uma linha por pessoa em cada loja salva · as faltas que valem são as do Relatório de Gestão (outras abas)']);
   const l2 = [];
   regs.forEach(r=>{
     const setorDe = {};
@@ -4884,7 +4875,7 @@ async function exportarHistoricoExcel(){
     estilo:(i,j,l)=>{ if(j!==4) return null; const k = Object.keys(STATUS).find(s=>STATUS[s].texto===l[4]); const d = STATUS[k];
       return d ? {fundo:'FF'+d.fundo.slice(1), fonte:{bold:true, color:{argb:'FF'+d.tinta.slice(1)}}} : null; },
     congelar:true });
-  await salvarExcel(wb, `Historico - ${dataHojeArquivo()}.xlsx`);
+  await salvarExcel(wb, `Relacao de faltas - ${dataHojeArquivo()}.xlsx`);
 }
 
 /* =====================================================================
@@ -6952,7 +6943,8 @@ function planoDe(nome, diasPeriodo){
     bons = melhoresSetores(item.nome, 2).filter(a=>a.lojas || a.vezesHist);
   }catch(e){}
   if(piorSetor) foco.push(`Mais erros em ${piorSetor.s} (${fmtErroLoja(piorSetor.em)})`);
-  if(est && ((est.falta || 0) + (est.atestado || 0) >= 2 || (est.atrasos || 0) >= 2)) foco.push(`Presença: ${(est.falta||0) + (est.atestado||0)} falta(s) · ${est.atrasos || 0} atraso(s)`);
+  const ff = faltasDe(item.nome), atr = est ? est.atrasos || 0 : 0;
+  if((ff && ff.nf >= 2) || atr >= 2) foco.push(`Presença: ${ff && ff.nf ? textoFaltas(ff) : 'nenhuma falta'}${atr ? ` · ${atr} atraso(s)` : ''}`);
   if(todas.length < 3) foco.push('Pouca experiência medida (' + todas.length + ' loja(s) no robô)');
   // o que fazer
   if(bons.length) acoes.push(`Começar onde já rende: ${bons.map(a=>a.setor).join(', ')}`);
@@ -7160,7 +7152,10 @@ function normLojaRobo(o){
     transferidos:String(o['TRANSFERIDOS']||'').split(';').map(x=>x.trim()).filter(Boolean).map(nomeCompletoCadastro),
     azuis:String(o['FREELANCERS (AZUL NA ESCALA)']||'').split(';').map(x=>x.replace(/\s+/g,' ').trim()).filter(Boolean),
     assunto:String(o['ASSUNTO DO E-MAIL']||''), recebido:String(o['RECEBIDO EM']||''),
-    temGestao: o['FALTAS'] !== undefined};
+    // a loja veio com o Relatório de Gestão? SIM / NÃO / vazio = o robô ainda vai reler (loja antiga)
+    gestaoLida:String(o['RELATÓRIO DE GESTÃO']||'').trim().toUpperCase(),
+    // nomes do campo "Entradas" (transferência): sem contagem = falta lançada no campo errado
+    entradas:String(o['ENTRADAS (TRANSFERÊNCIA)']||'').split(';').map(x=>x.trim()).filter(Boolean).map(nomeCompletoCadastro)};
 }
 function numOuNulo(v){ return (v === '' || v === null || v === undefined) ? null : (Number(v) || 0); }
 function normErroRobo(o){
@@ -7974,14 +7969,15 @@ function renderDetalheRobo(){
     <p class="hint" style="margin-top:-4px">${fmtN(l.pecas)} peças da equipe · ${l.horas ? String(l.horas).replace('.', ',') : '-'} h líquidas${l.fora ? ` · ${fmtN(l.fora)} peça(s) fora das faixas` : ''}${l.pecasInv && l.pecasInv !== l.pecas ? ` · <b>${fmtN(l.pecasInv)}</b> peças no inventário` : ''}</p>
     ${caixaEquipe(equipeLojaRobo(l), l)}
     ${htmlAvisosLoja(l)}
-    ${(l.faltas || []).length || (l.transferidos || []).length ? `<p class="hint" style="margin:6px 2px">${(l.faltas || []).length ? `❌ <b>Faltaram (${l.faltas.length}):</b> ${l.faltas.map(f=>esc(nomeProprio(f.nome)) + (f.atestado ? ' (atestado)' : '')).join(', ')}` : ''}${(l.transferidos || []).length ? `${(l.faltas || []).length ? '<br>' : ''}↪️ Transferidos para outra loja: ${l.transferidos.map(n=>esc(nomeProprio(n))).join(', ')}` : ''}</p>` : ''}
+    ${faltasDaLoja(l).length || (l.transferidos || []).length ? `<p class="hint" style="margin:6px 2px">${faltasDaLoja(l).length ? `❌ <b>Faltaram (${faltasDaLoja(l).length}):</b> ${faltasDaLoja(l).map(f=>esc(nomeProprio(f.nome)) + (f.atestado ? ' (atestado)' : '')).join(', ')}` : ''}${(l.transferidos || []).length ? `${faltasDaLoja(l).length ? '<br>' : ''}↪️ Transferidos para outra loja: ${l.transferidos.map(n=>esc(nomeProprio(n))).join(', ')}` : ''}</p>` : ''}
+    ${htmlConferenciaLoja(l)}
     <p class="hint">${esc(textoErrosLoja(l))} Toque num nome para ver o resumo dele(a)${l.errosItens !== null && l.errosItens !== undefined ? ' e os itens ajustados' : ''}.</p>
     ${l.resumo === 'PRONTO' ? `<div class="acoes" style="margin-top:0"><button class="btn small" onclick="abrirResumoEquipe(roboLojaAberta)">📝 Resumo da equipe</button><button class="btn small secondary" onclick="abrirMapaLoja(roboLojaAberta)">🗺️ Mapa da loja</button>${lojaDoColega(l) ? '<button class="btn small secondary" onclick="abrirTempoParado(roboLojaAberta)">⏱ Tempo parado</button>' : ''}${(()=>{ const rg = registroPresencaDaLojaRobo(l); return rg && (rg.atual || Object.keys(rg.setores || {}).length) ? `<button class="btn small secondary" onclick="abrirPlanejadoReal(roboLojaAberta)">🧭 Planejado × real</button>` : ''; })()}</div>`
       : l.resumo === 'AGUARDANDO CONTROLE' ? '<p class="hint">📝 O resumo de cada conferente aparece quando chegar o e-mail do CONTROLE desta loja.</p>' : ''}
     ${previstoXReal(l)}
     ${(()=>{ const temErr = l.errosItens !== null && l.errosItens !== undefined;
         const m = [temErr ? ['erros', l.errosItens, l.errosItens ? 'ru' : ''] : null, temErr ? ['peças ajust.', fmtN(l.pecasAjustadas || 0), ''] : null,
-          (l.faltas || []).length ? ['faltas', l.faltas.length, 'ru'] : null, (l.transferidos || []).length ? ['transferidos', l.transferidos.length, ''] : null, ['conferentes', l.conferentes, ''],
+          faltasDaLoja(l).length ? ['faltas', faltasDaLoja(l).length, 'ru'] : null, (l.transferidos || []).length ? ['transferidos', l.transferidos.length, ''] : null, ['conferentes', l.conferentes, ''],
           l.pecasInv ? ['inventário', fmtN(l.pecasInv), ''] : null].filter(Boolean);
         return `<div class="minis">${m.map(x=>`<div class="mini ${x[2]}"><b>${x[1]}</b>${x[0]}</div>`).join('')}</div>`
           + (l.pecasInv && l.pecasInv !== l.pecas ? `<p class="hint">📦 <b>Peças do inventário: ${fmtN(l.pecasInv)}</b> — é o número que vai no Relatório de Gestão. Entra tudo o que a loja contou${l.fora ? ', inclusive as peças fora das faixas' : ''}${l.pecasInv > l.pecas + l.fora ? ' e os itens que vieram zerados e foram achados na recontagem' : ''}. A produtividade continua sendo calculada só com as ${fmtN(l.pecas)} peças da equipe.</p>` : ''); })()}
@@ -9159,7 +9155,7 @@ let cacheInd = null, cacheIndChave = '';
 function mapaIndicadores(){
   if(cacheInd && mesmoTick('ind')) return cacheInd;
   const chave = [robo.atualizadoEm, robo.pessoas.length, historico.length, historico.reduce((m,r)=>Math.max(m, r.atualizadoEm||0), 0),
-    db.clt.length + db.fl.length, (robo.convites||[]).length, (robo.convites||[]).filter(c=>c.resposta).length,
+    db.clt.length + db.fl.length, (robo.convites||[]).length, (robo.convites||[]).filter(c=>c.resposta).length, hojeBR(),
     loja.pessoas.length, loja.pessoas.filter(p=>p.atraso).length, loja.codigo||'', robo.lojas.length, JSON.stringify(robo.segmentos||{}), Object.keys(db.unir || {}).length].join('|');
   if(cacheInd && chave === cacheIndChave) return cacheInd;
   nomesConhecidosCache = null;
@@ -9189,41 +9185,247 @@ function mapaIndicadores(){
     erros:c.erros, pecasErro:c.pecasErro, lojasComRel:c.lojasComRel, precisao:c.precisao, precisaoBruta:c.precisaoBruta, errosTip:c.errosTip, errosMedia:c.errosMedia, errosFora:c.errosFora, errosForaIds:c.errosForaIds}));
   confSuper.forEach(c=>{ pegar(c.nome).sup = {ih:c.ih, lojas:c.lojas, pecas:c.pecas, media:c.media}; });
   Object.values(est).forEach(e=>{
-    const x = pegar(e.nome);
-    const base = e.lojas - e.transferido;
-    Object.assign(x, {lojasHist:e.lojas, presente:e.presente, faltas:e.falta, atestados:e.atestado, atrasos:e.atrasos||0, minAtraso:e.minAtraso||0,
-      presPct: base > 0 ? Math.round(100 * e.presente / base) : null, transfHist:e.transferido, setores:setoresMaisFrequentes(e, 3), registros:e.registros.slice()});
+    Object.assign(pegar(e.nome), {atrasos:e.atrasos||0, minAtraso:e.minAtraso||0, setores:setoresMaisFrequentes(e, 3), registros:e.registros.slice()});
   });
-  presencaDoRelatorio(pegar);
-  Object.values(mapa).forEach(x=>{ if(!x.faltasRg && !x.lojasHist) return;
-    const base = (x.lojasHist || 0) - (x.transfHist || 0);
-    x.presPct = base > 0 ? Math.round(100 * (x.presente || 0) / base) : null;
-    if(x.registros) x.registros.sort((a,b)=>dataParaChave(a.data) - dataParaChave(b.data)); });
+  // presença e faltas: só o Relatório de Gestão (22/12), últimos 90 dias
+  faltasPorPessoa().lista.forEach(e=>{ if(e.lojas) Object.assign(pegar(e.nome), {lojasHist:e.lojas, presente:e.presente, faltas:e.faltas, atestados:e.atestados, presPct:Math.round(100 * e.presente / e.lojas)}); });
   Object.entries(convites).forEach(([k,v])=>{ const x = mapa[k] || (mapa[k] = {nome:k, chave:k}); x.convSim = v.sim; x.convNao = v.nao; });
   cacheInd = mapa; cacheIndChave = chave;
   return mapa;
 }
-// Lojas do robô com Relatório de Gestão: quem contou = presente, quem está em FALTAS = faltou.
-// A loja que já foi salva no histórico da Presença não entra de novo (lá a presença é mais completa).
-function presencaDoRelatorio(pegar){
+/* =====================================================================
+   FALTAS (22/12, pedido do Elton): o histórico de faltas vem SÓ do Relatório de Gestão das lojas que chegam no e-mail.
+   - quem está em FALTAS faltou; quem contou na loja esteve presente. Loja sem o relatório fica fora da conta (não dá para saber);
+   - a marcação da Presença no app serve para o dia da loja e não entra no histórico de faltas (os atrasos continuam vindo dela);
+   - VERIFICAÇÃO (22/12): cada nome lançado é conferido com a contagem do robô.
+       falta com contagem nesta loja, ou em outra na mesma noite → não soma (aparece em "Conferência");
+       nome em Entradas (transferência) sem contagem nenhuma naquela noite → é falta lançada no campo errado: soma;
+       nome em Saídas sem contagem em loja nenhuma → não soma, fica para conferir (a loja de destino pode não ter chegado);
+   - coordenador fica fora.
+   ===================================================================== */
+const DIAS_FALTAS = 90;   // costume de faltar = últimos 90 dias (Presença, Fichas, Viagem e a relação)
+// coluna nova do robô (SIM/NÃO); enquanto a loja antiga não é relida, vale ter o coordenador, que vem do mesmo relatório
+const temRelatorioGestao = l => l.gestaoLida ? l.gestaoLida === 'SIM' : !!l.coordenador;
+// faltas da loja já conferidas com a contagem (para o card da loja e as lojas salvas)
+const conferenciaDaLoja = l => faltasPorPessoa(0).porLoja[l.id] || {faltas:[], avisos:[]};
+const faltasDaLoja = l => conferenciaDaLoja(l).faltas;
+// nome escrito um pouco diferente no relatório: "RAFEAL ROCHA…" × "RAFAEL ROCHA…" (letras trocadas de lugar ou 1 letra num sobrenome)
+function nomeQuaseIgual(a, b){
+  if(mesmoNomeFlex(a, b) || mesmaPessoaTokens(a, b)) return true;
+  const x = tokensNome(a), y = tokensNome(b); if(x.length !== y.length || x.length < 3) return false;
+  const dif = x.map((t, i)=>i).filter(i=>x[i] !== y[i]); if(dif.length !== 1) return false;
+  const i = dif[0], ord = t => [...t].sort().join('');
+  return ord(x[i]) === ord(y[i]) || (i > 0 && x[i].length >= 4 && quaseIgual(x[i], y[i]));
+}
+// começo de verdade da contagem: "23:30 de 06/11" que chegou no e-mail às 10h de 06/11 começou na noite do dia 05
+function inicioRealLoja(l){
+  const d = diaDe(l.data), m = /^(\d{1,2}):(\d{2})/.exec(l.inicio || ''); if(d === null || !m) return null;
+  let t = d * 1440 + (+m[1]) * 60 + (+m[2]);
+  const r = /(\d{2}\/\d{2}\/\d{4})\s+(\d{1,2}):(\d{2})/.exec(l.recebido || ''); if(!r) return {t, certo:false};
+  const rec = diaDe(r[1]) * 1440 + (+r[2]) * 60 + (+r[3]);
+  if(t > rec) t -= 1440;
+  return {t, certo: rec - t < 1440};
+}
+function mesmaNoite(a, b){
+  const x = inicioRealLoja(a), y = inicioRealLoja(b); if(!x || !y) return false;
+  if(!(x.certo && y.certo) && !(a.data === b.data && cliDaLoja(a) === cliDaLoja(b))) return false;   // sem certeza da noite: vale o relatório
+  return Math.abs(x.t - y.t) <= 360;
+}
+const cacheFaltas = new Map(); let cacheFaltasChave = '';
+function faltasPorPessoa(dias){
+  if(dias === undefined) dias = DIAS_FALTAS;
+  if(!(cacheFaltas.size && mesmoTick('faltas'))){
+    const chave = [robo.atualizadoEm, robo.lojas.length, robo.pessoas.length, db.clt.length + db.fl.length, (db.coord || []).length, Object.keys(db.unir || {}).length, hojeBR(), historico.length].join('|');
+    if(chave !== cacheFaltasChave){ cacheFaltas.clear(); cacheFaltasChave = chave; }
+  }
+  if(cacheFaltas.has(dias)) return cacheFaltas.get(dias);
+  const corte = dias ? diaDe(hojeBR()) - dias : -Infinity;
+  const canon = new Map();
+  const certo = n => { if(canon.has(n)) return canon.get(n);
+    const s = String(n || '').replace(/\s*\([A-Za-z]{2}\)\s*$/, '').trim(), c = cadastroPessoa(s), v = {nome: c ? c.p.nome : nomeUnido(nomeCompletoCadastro(s)), cad: !!c};
+    v.chave = normalizarNome(v.nome); v.coord = ehCoordenadorCadastro(v.nome); canon.set(n, v); return v; };
+  const mapa = {}, porId = new Map(robo.lojas.map(l=>[l.id, l])), papeis = papeisLojas();
+  const pegar = v => mapa[v.chave] || (mapa[v.chave] = {nome:v.nome, chave:v.chave, cad:v.cad, lojas:0, presente:0, faltas:0, atestados:0, registros:[]});
+  const contou = {};   // pessoa → lojas em que ela contou (todas, para achar quem foi para outra loja)
+  const daLoja = new Map(), semNome = new Set(), quemContou = new Map();
+  robo.pessoas.forEach(p=>{ const l = porId.get(p.id); if(!l) return; if(ehColetorTreino(p.nome)){ semNome.add(l.id); return; }
+    const v = certo(p.nome); if(!v.chave) return; quemContou.set(v.chave, v);
+    if(p.pecas > 0) (contou[v.chave] = contou[v.chave] || []).push(l);
+    if(!daLoja.has(l.id)) daLoja.set(l.id, []); daLoja.get(l.id).push({v, pecas:p.pecas || 0}); });
+  // nome lançado no relatório → a pessoa: cadastro; se não achar, quem já contou com o nome quase igual (só se for uma pessoa só)
+  const naoUnir = new Set(db.naoUnir || []), lancado = new Map();
+  const doRelatorio = n => { if(lancado.has(n)) return lancado.get(n); let v = certo(n);
+    if(!v.cad && !quemContou.has(v.chave)){ const c = [...quemContou.values()].filter(x=>nomeQuaseIgual(x.nome, v.nome) && !naoUnir.has([x.chave, v.chave].sort().join('|'))); if(c.length === 1) v = c[0]; }
+    lancado.set(n, v); return v; };
+  const instrutores = new Set(); Object.values(papeis).forEach(m=>Object.entries(m).forEach(([k, pp])=>{ if(pp === 'instrutor') instrutores.add(k); }));
+  const lojas = {com:[], sem:[]}, porLoja = {};
   robo.lojas.forEach(l=>{
-    if(!l.temGestao) return;
-    let reg = null; try{ reg = registroPresencaDaLojaRobo(l); }catch(e){}
-    if(reg && !reg.atual) return;
-    const vistos = new Set();
-    const marca = (nome, st) => {
-      const c = cadastroPessoa(nome), nm = c ? c.p.nome : nome, k = normalizarNome(nm);
-      if(vistos.has(k)) return; vistos.add(k);
-      const x = pegar(nm);
-      x.lojasHist = (x.lojasHist || 0) + 1;
-      if(st === 'presente') x.presente = (x.presente || 0) + 1;
-      else if(st === 'atestado') x.atestados = (x.atestados || 0) + 1;
-      else x.faltas = (x.faltas || 0) + 1;
-      if(st !== 'presente'){ x.faltasRg = (x.faltasRg || 0) + 1; (x.registros = x.registros || []).push({id:l.id, data:l.data, loja:(l.num ? l.num + ' - ' : '') + l.loja, presenca:st, atraso:0, chegada:'', setores:[], origem:'relatório de gestão'}); }
-    };
-    (l.faltas || []).forEach(f=>marca(f.nome, f.atestado ? 'atestado' : 'falta'));
-    robo.pessoas.filter(p=>p.id === l.id && papelNaLoja(l.id, p.nome) !== 'coord').forEach(p=>marca(p.nome, 'presente'));
+    const d = diaDe(l.data); if(d === null || d < corte) return;
+    if(!temRelatorioGestao(l)){ lojas.sem.push(l); return; }
+    lojas.com.push(l);
+    const vistos = new Set(), papel = papeis[l.id] || {}, aqui = daLoja.get(l.id) || [], conf = porLoja[l.id] = {faltas:[], avisos:[]};
+    const entradas = new Set((l.entradas || []).map(n=>doRelatorio(n).chave));
+    const lancados = [...(l.faltas || []).map(f=>{ const v = doRelatorio(f.nome); return {v, f, campo: entradas.has(v.chave) ? 'entrada' : 'falta'}; }),
+      ...(l.entradas || []).map(n=>({v:doRelatorio(n), campo:'entrada'})), ...(l.transferidos || []).map(n=>({v:doRelatorio(n), campo:'saida'}))];
+    lancados.forEach(({v, f, campo})=>{
+      if(!v.chave || v.coord || vistos.has(v.chave)) return;
+      const ele = aqui.find(x=>x.v.chave === v.chave), outra = (contou[v.chave] || []).find(x=>x.id !== l.id && mesmaNoite(x, l));
+      const contouAqui = !!ele && ele.pecas > 0;
+      if(campo !== 'falta' && !f && (contouAqui || outra)) return;   // transferência de verdade: tem contagem aqui ou na outra loja
+      const reg = {id:l.id, data:l.data, d, l, campo, pecas: contouAqui ? ele.pecas : 0};
+      if(contouAqui) reg.st = 'contou';
+      else if(outra){ reg.st = 'outra'; reg.outra = outra; }
+      else if(campo === 'saida' || (campo === 'entrada' && (instrutores.has(v.chave) || semNome.has(l.id)))) reg.st = 'conferir';
+      else reg.st = f && f.atestado ? 'atestado' : 'falta';
+      const e = pegar(v), somaria = reg.st === 'falta' || reg.st === 'atestado';
+      if(reg.st !== 'contou') vistos.add(v.chave);
+      if(somaria) conf.faltas.push({nome:v.nome, atestado:reg.st === 'atestado'});
+      if(!somaria || campo !== 'falta') conf.avisos.push(Object.assign({nome:v.nome}, reg));
+      if(somaria && e.registros.some(x=>(x.st === 'falta' || x.st === 'atestado') && mesmaNoite(x.l, l))) reg.st = 'repetida';   // duas lojas na mesma noite: é uma falta só
+      e.registros.push(reg);
+      if(reg.st === 'falta'){ e.faltas++; e.lojas++; } else if(reg.st === 'atestado'){ e.atestados++; e.lojas++; }
+    });
+    aqui.forEach(({v})=>{ if(v.coord || papel[v.chave] === 'coord' || vistos.has(v.chave)) return; vistos.add(v.chave); const e = pegar(v); e.presente++; e.lojas++; });
   });
+  // fora do cadastro: "RUAN PABLO SILVESTRE" e "RUAN PABLO SILVESTRE DE SOUZA" são a mesma pessoa (só junta quando há um único candidato)
+  Object.values(mapa).filter(e=>!e.cad).forEach(e=>{
+    if(mapa[e.chave] !== e || e.chave.length < 12) return;
+    const alt = Object.values(mapa).filter(x=>x !== e && x.chave.startsWith(e.chave + ' ')); if(alt.length !== 1) return;
+    const x = alt[0]; ['lojas','presente','faltas','atestados'].forEach(k=>{ x[k] += e[k]; }); x.registros.push(...e.registros); delete mapa[e.chave];
+  });
+  const lista = Object.values(mapa);
+  lista.forEach(e=>{
+    e.registros.sort((a,b)=>b.d - a.d);
+    const f = e.registros.filter(x=>x.st === 'falta' || x.st === 'atestado');
+    e.ult = f[0] || null; e.nf = e.faltas + e.atestados; e.pct = e.lojas ? Math.round(100 * e.nf / e.lojas) : 0;
+    // costume de faltar: só falta sem atestado pesa
+    const p = e.lojas ? e.faltas / e.lojas : 0;
+    e.nivel = e.faltas >= 3 && p >= 0.2 ? 'alta' : e.faltas >= 2 && p >= 0.1 ? 'media' : '';
+  });
+  lojas.com.sort((a,b)=>dataParaChave(b.data) - dataParaChave(a.data)); lojas.sem.sort((a,b)=>dataParaChave(b.data) - dataParaChave(a.data));
+  const r = {mapa, lista, lojas, porLoja, dias}; cacheFaltas.set(dias, r); return r;
+}
+function faltasDe(nome, dias){
+  const {mapa, lista} = faltasPorPessoa(dias), c = cadastroPessoa(nome), k = normalizarNome(c ? c.p.nome : nomeUnido(nome));
+  if(mapa[k]) return mapa[k];
+  const alt = lista.filter(e=>mesmoNomeFlex(e.nome, nome)); return alt.length === 1 ? alt[0] : null;
+}
+const BOLA_FALTA = {alta:'🔴', media:'🟡'};
+const nLojas = n => n + (n === 1 ? ' loja' : ' lojas');
+function textoFaltas(e){
+  if(!e || !e.lojas) return 'sem lojas com o Relatório de Gestão';
+  if(!e.nf) return `nenhuma falta em ${nLojas(e.lojas)}`;
+  return `faltou ${e.nf} de ${nLojas(e.lojas)}${e.atestados ? ` (${e.atestados} com atestado)` : ''} · última ${e.ult.data.slice(0,5)}`;
+}
+// o que a verificação achou numa loja (card da loja e Relação de faltas)
+const MOTIVO_CONF = {
+  entrada: {ic:'↪️', t:'No campo de transferência, sem contagem: somei como falta'},
+  contou: {ic:'✅', t:'Lançado como falta, mas tem contagem nesta loja: não somei. Confira se outra pessoa usou o coletor no nome dele(a)'},
+  outra: {ic:'✅', t:'Lançado como falta, mas contou em outra loja na mesma noite: não somei'},
+  conferir: {ic:'❓', t:'Transferência sem contagem em loja nenhuma: não somei. Pode ser falta no campo errado, ou a outra loja ainda não chegou'}};
+const motivoConf = r => r.st === 'falta' || r.st === 'atestado' || r.st === 'repetida' ? 'entrada' : r.st;
+function htmlConferencia(avisos){
+  return Object.keys(MOTIVO_CONF).map(k=>{ const xs = avisos.filter(a=>motivoConf(a) === k); return !xs.length ? '' :
+    `<p class="hint" style="margin:4px 2px">${MOTIVO_CONF[k].ic} ${MOTIVO_CONF[k].t}: ${xs.map(a=>`<b>${esc(nomeProprio(a.nome))}</b>${k === 'contou' ? ` (${fmtN(a.pecas)} peças)` : k === 'outra' ? ` (${esc(lojaNumFaltas(a.outra))})` : ''}`).join(', ')}.</p>`; }).join('');
+}
+function htmlConferenciaLoja(l){
+  const c = conferenciaDaLoja(l); if(!c.avisos.length) return '';
+  return `<details class="msg warn via-det" style="margin:8px 0"><summary><span><b>🔎 Conferência das faltas (${c.avisos.length})</b></span></summary>${htmlConferencia(c.avisos)}</details>`;
+}
+// linha embaixo do nome, na Presença
+function linhaFaltasHtml(nome){
+  const e = faltasDe(nome); if(!e || !e.nf) return '';
+  const t = textoFaltas(e);
+  return `<small class="hist fal ${e.nivel}" role="button" tabindex="0" data-faltas="${esc(e.nome)}">${e.nivel === 'alta' ? '🔴 Costuma faltar: ' + t : (BOLA_FALTA[e.nivel] ? BOLA_FALTA[e.nivel] + ' ' : '') + t.charAt(0).toUpperCase() + t.slice(1)}</small>`;
+}
+// aviso no topo da Presença: quem da escala de hoje costuma faltar (some conforme a presença é marcada)
+function avisoFaltasHtml(ps){
+  const xs = ps.filter(p=>!p.coordenador && !['presente','falta','atestado','transferido'].includes(p.presenca)).map(p=>({p, e:faltasDe(p.nome)}))
+    .filter(x=>x.e && x.e.nivel).sort((a,b)=>b.e.faltas - a.e.faltas || b.e.pct - a.e.pct);
+  if(!xs.length) return '';
+  const bloco = (nv, rot) => { const ys = xs.filter(x=>x.e.nivel === nv); return !ys.length ? '' : `<div>${BOLA_FALTA[nv]} <b>${rot} (${ys.length}):</b> ${
+    ys.map(x=>`<span class="dev-nome" role="button" tabindex="0" data-faltas="${esc(x.e.nome)}">${esc(nomeProprio(x.p.nome.split(' ').filter(t=>!/^(DE|DA|DO|DOS|DAS|E)$/i.test(t)).slice(0, 2).join(' ')))}</span> ${x.e.nf} de ${x.e.lojas}`).join(', ')}</div>`; };
+  return `<div class="msg warn fal-aviso">${bloco('alta', 'Costumam faltar')}${bloco('media', 'Atenção')}<small>Faltas ÷ lojas em que foi escalado, últimos ${DIAS_FALTAS} dias. <span class="dev-nome" role="button" tabindex="0" onclick="verFaltasDaEscala()">Ver a escala toda</span></small></div>`;
+}
+document.addEventListener('click', e=>{ const s = e.target.closest && e.target.closest('[data-faltas]'); if(s){ e.stopPropagation(); abrirFaltas(s.dataset.faltas); } });
+
+// ---- a relação (Loja › Histórico)
+let faltasQuem = 'todos', faltasTudo = false;
+function verFaltasDaEscala(){ faltasQuem = 'escala'; abrirView('historico'); const s = document.getElementById('quemFaltas'); if(s) s.value = 'escala'; renderFaltas(); window.scrollTo(0, 0); }
+function dadosRelacaoFaltas(){
+  const v = id => { const el = document.getElementById(id); return el ? el.value : ''; };
+  const dias = v('periodoFaltas') === '' ? DIAS_FALTAS : +v('periodoFaltas'), busca = normalizarNome(v('buscaHist')), ordem = v('ordemHist') || 'faltas';
+  const r = faltasPorPessoa(dias);
+  let xs = faltasQuem === 'escala'
+    ? loja.pessoas.filter(p=>!p.coordenador).map(p=>faltasDe(p.nome, dias) || {nome:p.nome, chave:normalizarNome(p.nome), lojas:0, presente:0, faltas:0, atestados:0, nf:0, pct:0, nivel:'', registros:[], ult:null})
+    : r.lista.filter(e=>e.lojas);
+  if(busca) xs = xs.filter(e=>normalizarNome(e.nome).includes(busca));
+  const porNome = (a,b)=>a.nome.localeCompare(b.nome, 'pt-BR');
+  xs = xs.slice().sort(ordem === 'nome' ? porNome : ordem === 'pct' ? (a,b)=>b.pct - a.pct || b.nf - a.nf || porNome(a,b)
+    : ordem === 'ultima' ? (a,b)=>(b.ult ? b.ult.d : 0) - (a.ult ? a.ult.d : 0) || b.nf - a.nf || porNome(a,b) : (a,b)=>b.nf - a.nf || b.pct - a.pct || porNome(a,b));
+  return {r, xs, dias, busca};
+}
+const rotuloPeriodoFaltas = dias => dias ? `últimos ${dias} dias` : 'todo o período';
+function periodoLojas(ls){ return ls.length ? (ls.length > 1 && ls[ls.length-1].data !== ls[0].data ? `${ls[ls.length-1].data.slice(0,5)} a ${ls[0].data.slice(0,5)}` : ls[0].data) : ''; }
+function renderFaltas(){
+  const div = document.getElementById('tabelaHist'); if(!div) return;
+  const {r, xs, dias, busca} = dadosRelacaoFaltas(), {com, sem} = r.lojas;
+  const op = document.querySelector('#quemFaltas option[value="escala"]'), n = loja.pessoas.filter(p=>!p.coordenador).length;
+  if(op) op.textContent = n ? `Minha escala${loja.nome ? ' · ' + loja.nome : ''} (${n})` : 'Minha escala (importe em Presença)';
+  document.getElementById('resumoFaltas').textContent = com.length ? `Relatório de Gestão de ${com.length} ${com.length === 1 ? 'loja' : 'lojas'} (${periodoLojas(com)}), conferido com a contagem.` : 'Nenhuma loja com Relatório de Gestão neste período.';
+  // só quem faltou; quem nunca faltou aparece na escala, na pesquisa ou em "mostrar todos"
+  const comFalta = xs.filter(e=>e.nf), mostra = faltasQuem === 'escala' || busca || faltasTudo ? xs : comFalta;
+  div.innerHTML = (mostra.length ? `<table class="tab-faltas"><thead><tr><th>Nome</th><th>Faltas</th><th>Lojas</th><th>%</th><th>Última</th></tr></thead><tbody>${
+      mostra.map(e=>`<tr class="linha-clicavel" data-faltas="${esc(e.nome)}"><td>${BOLA_FALTA[e.nivel] ? BOLA_FALTA[e.nivel] + ' ' : ''}${esc(nomeProprio(e.nome))}</td><td>${e.lojas ? `<b>${e.nf}</b>${e.atestados ? `<small class="hint"> ${e.atestados} at.</small>` : ''}` : '—'}</td><td>${e.lojas || '—'}</td><td>${e.lojas ? e.pct + '%' : '—'}</td><td>${e.ult ? e.ult.data.slice(0,5) : '—'}</td></tr>`).join('')}</tbody></table>`
+      : `<p class="hint">${busca ? 'Ninguém encontrado.' : faltasQuem === 'escala' && !loja.pessoas.length ? 'Importe a escala do dia em Loja › Presença.' : 'Nenhuma falta neste período.'}</p>`)
+    + (faltasQuem === 'escala' || busca || xs.length === comFalta.length ? '' : `<button class="btn small secondary" type="button" style="margin-top:8px" onclick="faltasTudo=!faltasTudo;renderFaltas()">${faltasTudo ? 'Mostrar só quem faltou' : `Mostrar também quem não faltou (${xs.length - comFalta.length})`}</button>`);
+  const espera = robo.lojas.filter(l=>!l.gestaoLida).length, algum = robo.lojas.some(l=>l.gestaoLida);
+  const dif = com.filter(l=>r.porLoja[l.id].avisos.length);
+  document.getElementById('semRelatorio').innerHTML =
+    (espera && souCriador() ? `<p class="hint">⏳ ${algum ? `O robô ainda está relendo o relatório de ${nLojas(espera)}; a relação se ajusta sozinha.` : 'Atualize o robô (código de 22/12) para reler o relatório das lojas antigas: algumas faltas podem estar faltando.'}</p>` : '')
+    + (dif.length ? `<details><summary class="hint" style="cursor:pointer">🔎 Conferência: ${nLojas(dif.length)} com lançamento diferente da contagem</summary>${dif.map(l=>`<div style="margin:8px 0;padding-bottom:6px;border-bottom:1px solid var(--border)"><b style="font-size:.86rem">${esc(l.data.slice(0,5))} ${esc(lojaNumFaltas(l))}</b>${l.coordenador ? ` <small class="hint">coord. ${esc(nomeProprio(l.coordenador.replace(/\s*[\/|]\s*/g, ' / ')))}</small>` : ''}${htmlConferencia(r.porLoja[l.id].avisos)}</div>`).join('')}</details>` : '')
+    + (sem.length ? `<details><summary class="hint" style="cursor:pointer">${nLojas(sem.length)} sem o Relatório de Gestão (fora da conta)</summary><p class="hint">${sem.map(l=>`${esc(l.data.slice(0,5))} ${esc(l.loja)}${l.num ? ' | ' + esc(l.num) : ''}`).join('<br>')}</p></details>` : '');
+}
+const DIA_SEM = ['dom','seg','ter','qua','qui','sex','sáb'];
+const dataComDia = r => `${r.data.slice(0,5)} (${DIA_SEM[(r.d + 4) % 7]})`;
+const lojaNumFaltas = l => `${lojaCurtaFicha(l)}${l.num ? ' | ' + l.num : ''}`;
+function abrirFaltas(nome){
+  const sel = document.getElementById('periodoFaltas'), naTela = document.getElementById('historico');
+  const dias = sel && naTela && naTela.classList.contains('active') ? +sel.value : DIAS_FALTAS;
+  const e = faltasDe(nome, dias), k = normalizarNome(nomeUnido(nome)), est = estatisticasHistorico()[normalizarNome((e || {}).nome || nome)] || estatisticasHistorico()[k];
+  const linha = (r, det) => `<div class="fal-linha"><b>${esc(dataComDia(r))}</b><span>${esc(lojaNumFaltas(r.l))}${det}</span></div>`;
+  const regs = e ? e.registros : [], f = regs.filter(r=>r.st === 'falta' || r.st === 'atestado'), fora = regs.filter(r=>r.st === 'outra' || r.st === 'repetida' || r.st === 'contou'), conferir = regs.filter(r=>r.st === 'conferir');
+  const top = est ? setoresMaisFrequentes(est, 5) : [], noApp = est ? est.registros.filter(x=>x.setores.length || x.atraso) : [];
+  const t = textoFaltas(e);
+  const box = abrirFolha(esc(nomeProprio((e || {}).nome || nome)), `<p style="margin:4px 0">${e && e.nivel === 'alta' ? '🔴 <b>Costuma faltar</b><br>' : e && e.nivel ? '🟡 ' : ''}${t.charAt(0).toUpperCase() + t.slice(1)}${e && e.nf ? ` · ${e.pct}%` : ''} <small class="hint">(${rotuloPeriodoFaltas(dias)})</small></p>
+    ${f.length ? `<div class="section-title">Faltas no Relatório de Gestão</div>${f.map(r=>linha(r, `${r.st === 'atestado' ? ' · atestado' : ''}${r.campo === 'entrada' ? '<small class="hint">estava no campo de transferência, sem contagem</small>' : ''}${r.l.coordenador ? `<small class="hint">coord. ${esc(nomeProprio(r.l.coordenador.replace(/\s*[\/|]\s*/g, ' / ')))}</small>` : ''}`)).join('')}` : ''}
+    ${fora.length ? `<div class="section-title">Não somou como falta</div>${fora.map(r=>linha(r, `<small class="hint">${r.st === 'contou' ? `lançado como falta, mas contou ${fmtN(r.pecas)} peças nesta loja` : r.st === 'outra' ? `contou em ${esc(lojaNumFaltas(r.outra))} na mesma noite` : 'já tem falta em outra loja na mesma noite'}</small>`)).join('')}` : ''}
+    ${conferir.length ? `<div class="section-title">Para conferir</div>${conferir.map(r=>linha(r, '<small class="hint">transferência sem contagem em loja nenhuma</small>')).join('')}` : ''}
+    ${est && est.atrasos ? `<p class="hint">⏰ ${est.atrasos} atraso(s) marcado(s) na Presença</p>` : ''}
+    ${top.length ? `<p class="hint">Setores onde mais ficou: ${top.map(x=>`${esc(x.nome)} (${x.n}×)`).join(', ')}</p>` : ''}
+    ${noApp.length ? `<details><summary class="hint" style="cursor:pointer">Setores por loja, marcados no app (${noApp.length})</summary>${noApp.slice().reverse().map(x=>`<div class="fal-linha"><b>${esc(x.data)}</b><span>${esc(x.loja)}<small class="hint">${[x.setores.map(esc).join(', '), x.atraso ? `atraso ${x.atraso} min` : ''].filter(Boolean).join(' · ')}</small></span></div>`).join('')}</details>` : ''}
+    <div class="acoes"><button class="btn small secondary" type="button" data-ficha>Ficha completa</button></div>`, 'Fechar', ()=>{});
+  const canc = box.querySelector('[data-cancelar]'); if(canc) canc.remove();
+  box.querySelector('[data-ficha]').onclick = ()=>{ box.remove(); abrirFicha((e || {}).nome || nome); };
+}
+function exportarFaltasPNG(){
+  const {r, xs, dias} = dadosRelacaoFaltas(), ls = faltasQuem === 'escala' ? xs : xs.filter(e=>e.nf);
+  if(!ls.length){ toast('Nenhuma falta para mostrar neste período.'); return; }
+  const h = cabecalhoImagem('Relação de faltas', [faltasQuem === 'escala' ? 'Escala: ' + esc(loja.nome || 'loja do dia') : `${ls.length} ${ls.length === 1 ? 'pessoa' : 'pessoas'}`, `${r.lojas.com.length} lojas, ${periodoLojas(r.lojas.com)}`].join(' · '))
+    + tabelaImagem(['Nome', 'Faltas', 'Lojas', '%', 'Última'], ls.map(e=>[(BOLA_FALTA[e.nivel] ? BOLA_FALTA[e.nivel] + ' ' : '') + esc(nomeProprio(e.nome)), e.lojas ? e.nf + (e.atestados ? ` <span style="font-size:11px;color:#62597a">(${e.atestados} at.)</span>` : '') : '—', e.lojas || '—', e.lojas ? e.pct + '%' : '—', e.ult ? e.ult.data.slice(0,5) : '—']), ['', 'center', 'center', 'center', 'center'], 1)
+    + `<div style="color:#62597a;font-size:11px;margin-top:10px">Fonte: Relatório de Gestão das lojas (${rotuloPeriodoFaltas(dias)}). Lojas = vezes em que a pessoa contou ou faltou. 🔴 3 ou mais faltas e 20% ou mais das lojas · 🟡 2 ou mais faltas e 10% ou mais (atestado não pesa na cor).</div>`;
+  gerarImagem(h, `Relacao de faltas${faltasQuem === 'escala' ? ' - ' + limpaNomeArquivo(loja.nome || 'escala') : ''} - ${dataHojeArquivo()}.png`);
+}
+// ficha: presença loja a loja. Falta só a do relatório; a marcada no app aparece enquanto o relatório da loja não chega
+function presencaFicha(nome, ind){
+  const e = faltasDe(nome, 0), out = [];
+  (e ? e.registros : []).filter(r=>r.st === 'falta' || r.st === 'atestado').forEach(r=>out.push({d:r.d, data:r.data, loja:r.l.loja + (r.l.num ? ' | ' + r.l.num : ''), st:STATUS[r.st].rotulo, setores:[]}));
+  (ind.registros || []).forEach(r=>{
+    const marcouFalta = STATUS_FALTA.includes(r.presenca), lr = marcouFalta ? lojaRoboDoRegistro(r) : null;
+    if(marcouFalta && lr && temRelatorioGestao(lr)) return;   // o relatório já chegou e é ele que vale
+    out.push({d:diaDe(r.data) || 0, data:r.data, loja:r.loja, st:rotuloHist(r) + (marcouFalta ? ' <small class="hint">(no app; aguardando o relatório)</small>' : ''), setores:r.setores || []});
+  });
+  return out.sort((a,b)=>b.d - a.d);
 }
 const NOTA_PREF = {1:60, 2:45, 3:30, 4:15};
 let indCache = null, indCacheMapa = null;
@@ -9350,9 +9552,9 @@ function renderFichaAberta(todas, rankNota){
     ${htmlEvolucao(x.nome, (x.cad && /ESTAG/i.test(String(x.cad.nivel || x.cad.tipo || ''))) || (x.ind && x.ind.lojasRobo <= 10))}
     ${htmlParadoFicha(x.nome)}
     ${htmlAvalFicha(x.nome)}
-    ${ind.registros && ind.registros.length ? `<div class="section-title">Presença (histórico das lojas)</div><div class="wrap-table"><table><thead><tr><th>Data</th><th>Loja</th><th>Status</th><th>Setor</th></tr></thead><tbody>${
-      ind.registros.slice().reverse().map(r=>`<tr><td>${esc(r.data)}</td><td>${esc(r.loja)}</td><td>${rotuloHist(r)}${r.origem ? ' <small class="hint">(relatório de gestão)</small>' : ''}</td><td>${(r.setores||[]).map(esc).join(', ') || '—'}</td></tr>`).join('')}</tbody></table></div>` : ''}
-    ${!lojasRobo.length && !(ind.registros||[]).length ? '<p class="hint">Ainda não há lojas do robô nem do histórico com esse nome.</p>' : ''}
+    ${(ind.pres = presencaFicha(x.nome, ind)).length ? `<div class="section-title">Presença e faltas</div><div class="wrap-table"><table><thead><tr><th>Data</th><th>Loja</th><th>Status</th><th>Setor</th></tr></thead><tbody>${
+      ind.pres.map(r=>`<tr><td>${esc(r.data)}</td><td>${esc(r.loja)}</td><td>${r.st}</td><td>${(r.setores||[]).map(esc).join(', ') || '—'}</td></tr>`).join('')}</tbody></table></div>` : ''}
+    ${!lojasRobo.length && !ind.pres.length ? '<p class="hint">Ainda não há lojas do robô nem do histórico com esse nome.</p>' : ''}
     </details>
     <div class="acoes"><button class="btn secondary" onclick="exportarFichaPNG('outros')" title="Sem nota e sem convites de viagem">🖼️ Imagem para compartilhar</button>${souCriador() ? `<button class="btn secondary" onclick="exportarFichaPNG('meu')" title="Com nota e convites de viagem">🔒 Imagem do meu controle</button>` : ''}<button class="btn secondary" onclick="fichaAberta=null;renderFichas()">Fechar</button></div>
   </div>`;
@@ -9548,7 +9750,7 @@ function htmlFicha2(f, x){
   // presença e o que os coordenadores disseram
   const pres = [];
   if(ind.lojasHist) pres.push(`Presença <b>${ind.presPct !== null && ind.presPct !== undefined ? ind.presPct + '%' : '—'}</b>`);
-  const nf = (ind.faltas || 0) + (ind.atestados || 0); if(ind.lojasHist) pres.push(nf ? `${nf} falta(s) em ${ind.lojasHist} loja(s)` : `nenhuma falta em ${ind.lojasHist} loja(s)`);
+  const nf = (ind.faltas || 0) + (ind.atestados || 0); if(ind.lojasHist) pres.push(nf ? `<span class="dev-nome" role="button" tabindex="0" data-faltas="${esc(x.nome)}">${BOLA_FALTA[(faltasDe(x.nome) || {}).nivel] || ''} faltou ${nf} de ${nLojas(ind.lojasHist)}</span>` : `nenhuma falta em ${nLojas(ind.lojasHist)}`);
   if(ind.atrasos) pres.push(`${ind.atrasos} atraso(s)`);
   if(pres.length) h += `<p class="f2-linha">🙋 ${pres.join(' · ')}</p>`;
   const coms = avaliacoesDaPessoa(x.nome).filter(a=>a.c).slice(0, 2);
@@ -9569,7 +9771,7 @@ function blocosFicha(ind){
     ['Nota', ind.nota, ind.baseNota === 'robô' ? 'itens/h + presença + erros' : 'sem robô: pela preferência'],
     ['Itens/hora', ind.ih ? fmtN(ind.ih) : '—', ind.lojasRobo ? `${ind.lojasRobo} drogaria(s) · média ${fmtN(ind.media)}` : 'drogarias'],
     ['Presença', ind.presPct!=null && ind.lojasHist ? ind.presPct + '%' : '—', ind.lojasHist ? `${ind.presente||0} de ${ind.lojasHist} loja(s)` : ''],
-    ['Faltas', (ind.faltas||0) + (ind.atestados||0), ind.atestados ? `${ind.faltas||0} falta · ${ind.atestados} atestado` : ''],
+    ['Faltas', ind.lojasHist ? (ind.faltas||0) + (ind.atestados||0) : '—', ind.atestados ? `${ind.faltas||0} falta · ${ind.atestados} atestado` : 'Relatório de Gestão, 90 dias'],
     ['Atrasos', ind.atrasos||0, ind.atrasos ? `média ${Math.round(ind.minAtraso/ind.atrasos)} min` : ''],
     ['Peças por loja', ind.pecas && ind.lojasRobo ? fmtN(Math.round(ind.pecas / ind.lojasRobo)) : '—', ind.lojasRobo ? `média por loja · melhor ritmo ${fmtN(ind.melhor || 0)}/h` : ''],
     ['Erros por loja', ind.lojasComRel ? fmt1(ind.errosTip ?? 0) : '—', ind.lojasComRel ? `normal da pessoa · precisão ${fmtPct(ind.precisao)}${ind.errosFora ? ` · ${ind.errosFora} dia(s) fora da curva` : ''} · total ${fmtN(ind.erros || 0)} em ${ind.lojasComRel} loja(s)` : 'sem relatório de ajustes'],
@@ -9622,7 +9824,7 @@ function abrirFichaRapida(i){
     ${linha('Multiplicando · peça a peça', `${rt.mult ? fmtN(rt.mult) + ' ip/h' : '—'} · ${rt.peca ? fmtN(rt.peca) + ' ip/h' : '—'}`)}
     ${linha('Erros por loja', ind.lojasComRel ? `${fmtErrTip(ind.errosTip ?? 0)} · precisão ${fmtPct(ind.precisao)}${ind.errosFora ? ' · ' + ind.errosFora + ' dia ruim fora' : ''}` : '—')}
     ${tp ? linha('Índice de ritmo nas seções', `<b style="color:${corIndice(tp.ix)}">${fmtIx(tp.ix)}</b> ${tp.sinalHora ? '🕐' : ''}${tp.sinalDif ? '🧩' : ''}`) : ''}
-    ${est ? linha('Faltas · atrasos', `${(est.falta||0) + (est.atestado||0)} · ${est.atrasos || 0}`) : ''}
+    ${(()=>{ const ff = faltasDe(nome); return (ff && ff.lojas ? linha('Faltas', `<span class="dev-nome" role="button" tabindex="0" data-faltas="${esc(ff.nome)}">${BOLA_FALTA[ff.nivel] ? BOLA_FALTA[ff.nivel] + ' ' : ''}${ff.nf} de ${nLojas(ff.lojas)}</span>`) : '') + (est && est.atrasos ? linha('Atrasos', est.atrasos) : ''); })()}
     ${evo && evo.texto ? linha('Evolução', esc(evo.texto)) : ''}
     <div class="section-title">Melhores setores</div>
     ${bons.length ? bons.map(a=>linha(`<b>${esc(a.setor)}</b>${a.rapido ? ' ⚡' : ''}${a.poucoErro ? ' ✔' : ''}`,
@@ -12465,7 +12667,7 @@ if(robo.link) atualizarDoRobo(false);
 mostrarAvisoArquivo();
 iniciarNuvem();
 </script>
-<div id="versaoApp" style="text-align:center;font-size:11px;opacity:.55;margin:10px 0 96px">Versão do app: 20/12/2026 18:40</div>
+<div id="versaoApp" style="text-align:center;font-size:11px;opacity:.55;margin:10px 0 96px">Versão do app: 22/12/2026 22:20</div>
 <script>
 if('serviceWorker' in navigator && (location.protocol==='https:' || location.hostname==='localhost')){
   window.addEventListener('load', ()=>{ navigator.serviceWorker.register('./sw.js', {scope:'./'}).catch(()=>{}); });
