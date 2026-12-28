@@ -8062,7 +8062,7 @@ async function obterResumo(id, forcar){
   try{ return await resumoBaixando[id]; } finally { delete resumoBaixando[id]; }
 }
 const SETORES_LISTA = {
-  DROGARIA: ['Geladeira','Frente de caixa','Bomboniere','Cartelado','Medicamentos','Controlado','OTC','Balcão','Estoque','Perfumaria','Sabonete','Desodorante','Esmalte','Maquiagem',
+  DROGARIA: ['Geladeira','Frente de caixa','Frente de loja','Drive Thru','Bomboniere','Cartelado','Medicamentos','Controlado','OTC','Balcão','Estoque','Perfumaria','Sabonete','Desodorante','Esmalte','Maquiagem',
     'Dermo','Slatwall','Shampoo infantil','Infantil e brinquedos','Absorventes','Ortopédico','Primeiros socorros','Suplementos','Pet','Quebras'],
   SUPERMERCADO: ['Mercearia','Macarrão','Biscoito','Bomboniere','Bebidas','Adega','Frios e laticínios','Geladeira','Hortifruti','Padaria','Limpeza',
     'Higiene e perfumaria','Bazar','Pet','Frente de caixa','Estoque']
@@ -8075,7 +8075,7 @@ function setoresParaMapa(seg){
   [...modeloPorId(ID_DO_TIPO[tipo]).setores, ...(tipo === 'ROUPA' ? [] : SETORES_LISTA[tipo])].forEach(x=>{ if(!out.some(y=>normalizarNome(y)===normalizarNome(x))) out.push(x); });
   return out;
 }
-const SETOR_FRASE = {'Cartelado':['o cartelado','no cartelado'], 'Geladeira':['a geladeira','na geladeira'], 'Frente de caixa':['a frente de caixa','na frente de caixa'], 'Bomboniere':['a bomboniere','na bomboniere'],
+const SETOR_FRASE = {'Cartelado':['o cartelado','no cartelado'], 'Geladeira':['a geladeira','na geladeira'], 'Frente de caixa':['a frente de caixa','na frente de caixa'], 'Frente de loja':['a frente de loja','na frente de loja'], 'Drive Thru':['o drive','no drive'], 'Bomboniere':['a bomboniere','na bomboniere'],
   'Medicamentos':['medicamentos','em medicamentos'], 'Controlado':['controlados','em controlados'], 'OTC':['o OTC','no OTC'], 'Balcão':['o balcão','no balcão'],
   'Estoque':['o estoque','no estoque'], 'Perfumaria':['perfumaria','na perfumaria'], 'Sabonete':['sabonetes','em sabonetes'], 'Desodorante':['desodorantes','em desodorantes'],
   'Esmalte':['esmaltes','em esmaltes'], 'Maquiagem':['maquiagem','na maquiagem'], 'Dermo':['o dermo','no dermo'], 'Slatwall':['o slatwall','no slatwall'],
@@ -8278,7 +8278,7 @@ function treinoDaPessoa(l, nome){
   return {ativo, setores: ativo ? setores : [], daEscala: setores.length > 0};
 }
 // ---- Ritmo peça a peça x multiplicando (setores onde se conta multiplicando a quantidade)
-const SETORES_MULTIPLICANDO = ['Estoque','Cartelado','Geladeira','Bomboniere','Frente de caixa'];
+const SETORES_MULTIPLICANDO = ['Estoque','Cartelado','Geladeira','Bomboniere','Frente de caixa','Frente de loja','Drive Thru'];
 function ritmoDaPessoa(r, p, pRobo){
   if(!r || !r.comLog || !p || r.segmento === 'SUPERMERCADO') return null;
   const g = {mult:{p:0, m:0}, peca:{p:0, m:0}};
@@ -8302,7 +8302,7 @@ function htmlRitmo(rt){
   const caixa = (rot, x) => x ? `<div class="item">${rot}<b>${x.ih ? fmtN(x.ih) + ' ip/h' : '—'}</b><small>${x.ih ? `${fmtN(x.pecas)} pç · ${fmtMinutos(x.min)}` : 'pouco tempo para medir'}</small></div>`
     : `<div class="item">${rot}<b>—</b><small>não contou</small></div>`;
   return `<div class="section-title">Quanto rende</div><div class="resumo" style="--n:2">${caixa('Peça a peça', rt.peca)}${caixa('Multiplicando', rt.mult)}</div>
-    <p class="hint" style="margin-top:4px">${rt.doColetor ? 'Pelo que o coletor gravou em cada seção: multiplicando = quantidade digitada; peça a peça = cada peça bipada.' : 'Multiplicando = estoque, cartelado, geladeira, bomboniere e frente de caixa.'} Tempo medido pelos registros do coletor.</p>${htmlTempoPessoa(rt.an)}`;
+    <p class="hint" style="margin-top:4px">${rt.doColetor ? 'Pelo que o coletor gravou em cada seção: multiplicando = quantidade digitada; peça a peça = cada peça bipada.' : 'Multiplicando = estoque, cartelado, geladeira, bomboniere, frente de caixa, frente de loja e drive.'} Tempo medido pelos registros do coletor.</p>${htmlTempoPessoa(rt.an)}`;
 }
 /* ---- Análise de tempo (o robô mede cada seção: aberta → fechada no coletor, e o que foi contado nela)
    Índice de ritmo = tempo real ÷ tempo esperado para aquelas seções (1,00 = ritmo da loja). Os dados ajudam;
@@ -9745,7 +9745,7 @@ function htmlFicha2(f, x){
     let ver = '';
     if(t.rMult && t.rPeca){ ver = t.rMult - t.rPeca >= 0.08 ? '👉 Rende mais <b>multiplicando</b> (estoque, geladeira, bomboniere, cartelado).' : t.rPeca - t.rMult >= 0.08 ? '👉 Rende mais no <b>peça a peça</b> (gôndola, perfumaria, dermo).' : '👉 Rende parecido nos dois jeitos.'; }
     h += `<div class="section-title">🔢 Peça a peça × multiplicando</div><div class="resumo" style="--n:2">${cx('Peça a peça', t.peca, t.rPeca)}${cx('Multiplicando', t.mult, t.rMult)}</div>
-      ${ver ? `<p class="f2-veredito">${ver}</p>` : ''}<p class="hint" style="margin:0 2px 8px">Comparado com a equipe nas mesmas lojas. ${t.fonte === 'coletor' ? 'Pelo que o coletor gravou: multiplicando = quantidade digitada; peça a peça = cada peça bipada.' : 'Pelo tipo do setor (multiplicando = estoque, cartelado, geladeira, bomboniere e frente de caixa).'}</p>`;
+      ${ver ? `<p class="f2-veredito">${ver}</p>` : ''}<p class="hint" style="margin:0 2px 8px">Comparado com a equipe nas mesmas lojas. ${t.fonte === 'coletor' ? 'Pelo que o coletor gravou: multiplicando = quantidade digitada; peça a peça = cada peça bipada.' : 'Pelo tipo do setor (multiplicando = estoque, cartelado, geladeira, bomboniere, frente de caixa, frente de loja e drive).'}</p>`;
   }
   // ⏱️ ritmo
   if(ind.ih){
@@ -12762,7 +12762,7 @@ if(robo.link) atualizarDoRobo(false);
 mostrarAvisoArquivo();
 iniciarNuvem();
 </script>
-<div id="versaoApp" style="text-align:center;font-size:11px;opacity:.55;margin:10px 0 96px">Versão do app: 26/12/2026 08:40</div>
+<div id="versaoApp" style="text-align:center;font-size:11px;opacity:.55;margin:10px 0 96px">Versão do app: 28/12/2026 13:50</div>
 <script>
 if('serviceWorker' in navigator && (location.protocol==='https:' || location.hostname==='localhost')){
   window.addEventListener('load', ()=>{ navigator.serviceWorker.register('./sw.js', {scope:'./'}).catch(()=>{}); });
