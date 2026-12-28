@@ -7175,7 +7175,7 @@ function normLojaRobo(o){
     faltas:String(o['FALTAS']||'').split(';').map(x=>x.trim()).filter(Boolean).map(x=>{ const m = x.match(/^(.*?)\s*\((ATESTADO)\)$/); return m ? {nome:nomeCompletoCadastro(m[1]), atestado:true} : {nome:nomeCompletoCadastro(x), atestado:false}; }),
     transferidos:String(o['TRANSFERIDOS']||'').split(';').map(x=>x.trim()).filter(Boolean).map(nomeCompletoCadastro),
     azuis:String(o['FREELANCERS (AZUL NA ESCALA)']||'').split(';').map(x=>x.replace(/\s+/g,' ').trim()).filter(Boolean),
-    assunto:String(o['ASSUNTO DO E-MAIL']||''), recebido:String(o['RECEBIDO EM']||''),
+    assunto:String(o['ASSUNTO DO E-MAIL']||''), recebido:String(o['RECEBIDO EM']||''), proc:String(o['PROCESSADO EM']||''),
     // a loja veio com o Relatório de Gestão? SIM / NÃO / vazio = o robô ainda vai reler (loja antiga)
     gestaoLida:String(o['RELATÓRIO DE GESTÃO']||'').trim().toUpperCase(),
     // nomes do campo "Entradas" (transferência): sem contagem = falta lançada no campo errado
@@ -7996,7 +7996,7 @@ function renderDetalheRobo(){
     ${faltasDaLoja(l).length || (l.transferidos || []).length ? `<p class="hint" style="margin:6px 2px">${faltasDaLoja(l).length ? `❌ <b>Faltaram (${faltasDaLoja(l).length}):</b> ${faltasDaLoja(l).map(f=>esc(nomeProprio(f.nome)) + (f.atestado ? ' (atestado)' : '')).join(', ')}` : ''}${(l.transferidos || []).length ? `${faltasDaLoja(l).length ? '<br>' : ''}↪️ Transferidos para outra loja: ${l.transferidos.map(n=>esc(nomeProprio(n))).join(', ')}` : ''}</p>` : ''}
     ${htmlConferenciaLoja(l)}
     <p class="hint">${esc(textoErrosLoja(l))} Toque num nome para ver o resumo dele(a)${l.errosItens !== null && l.errosItens !== undefined ? ' e os itens ajustados' : ''}.</p>
-    ${l.resumo === 'PRONTO' ? `<div class="acoes" style="margin-top:0"><button class="btn small" onclick="abrirResumoEquipe(roboLojaAberta)">📝 Resumo da equipe</button><button class="btn small secondary" onclick="abrirMapaLoja(roboLojaAberta)">🗺️ Mapa da loja</button>${lojaDoColega(l) ? '<button class="btn small secondary" onclick="abrirTempoParado(roboLojaAberta)">⏱ Tempo parado</button>' : ''}${(()=>{ const rg = registroPresencaDaLojaRobo(l); return rg && (rg.atual || Object.keys(rg.setores || {}).length) ? `<button class="btn small secondary" onclick="abrirPlanejadoReal(roboLojaAberta)">🧭 Planejado × real</button>` : ''; })()}</div>`
+    ${l.resumo === 'PRONTO' ? `<div class="acoes" style="margin-top:0"><button class="btn small" onclick="abrirResumoEquipe(roboLojaAberta)">📝 Resumo da equipe</button><button class="btn small secondary" onclick="abrirMapaLoja(roboLojaAberta)">🗺️ Mapa da loja</button><button class="btn small secondary so-criador" onclick="relerLojaRobo(roboLojaAberta)"${relendoLoja ? ' disabled' : ''}>${relendoLoja === l.id ? '⏳ Relendo…' : '🔄 Reler setores'}</button>${lojaDoColega(l) ? '<button class="btn small secondary" onclick="abrirTempoParado(roboLojaAberta)">⏱ Tempo parado</button>' : ''}${(()=>{ const rg = registroPresencaDaLojaRobo(l); return rg && (rg.atual || Object.keys(rg.setores || {}).length) ? `<button class="btn small secondary" onclick="abrirPlanejadoReal(roboLojaAberta)">🧭 Planejado × real</button>` : ''; })()}</div>`
       : l.resumo === 'AGUARDANDO CONTROLE' ? '<p class="hint">📝 O resumo de cada conferente aparece quando chegar o e-mail do CONTROLE desta loja.</p>' : ''}
     ${previstoXReal(l)}
     ${(()=>{ const temErr = l.errosItens !== null && l.errosItens !== undefined;
@@ -8044,8 +8044,16 @@ document.getElementById('listaRobo').addEventListener('click', e=>{
 const RESUMOS_KEY = 'central_resumos_v1';
 let resumosCache = lsGet(RESUMOS_KEY, {});   // {idLoja: {resumo, em}}
 const resumoBaixando = {};
+// o robô releu a loja depois que este aparelho guardou o resumo? então baixa de novo (hora da planilha, horário de Brasília)
+function resumoVencido(id){
+  const c = resumosCache[id], l = robo.lojas.find(x=>x.id === id), m = String((l && l.proc) || '').match(/(\d{2})\/(\d{2})\/(\d{4})\D+(\d{1,2}):(\d{2})/);
+  return !!(c && m && Date.UTC(+m[3], m[2] - 1, +m[1], +m[4] + 3, +m[5]) + 60000 > (c.em || 0));
+}
 async function obterResumo(id, forcar){
-  if(!forcar && resumosCache[id]) return resumosCache[id].resumo;
+  if(!forcar && resumosCache[id]){
+    if(!resumoVencido(id)) return resumosCache[id].resumo;
+    try{ return await obterResumo(id, true); }catch(e){ return resumosCache[id].resumo; }   // sem internet: mostra o que tem
+  }
   if(!robo.link) throw new Error('Cole o link do robô primeiro.');
   if(resumoBaixando[id]) return resumoBaixando[id];
   resumoBaixando[id] = (async ()=>{
@@ -8060,6 +8068,22 @@ async function obterResumo(id, forcar){
     return j.resumo;
   })();
   try{ return await resumoBaixando[id]; } finally { delete resumoBaixando[id]; }
+}
+// 🔄 reler os setores de uma loja que já chegou (o robô abre o zip do e-mail de novo; só o mapa e o resumo mudam)
+let relendoLoja = '';
+async function relerLojaRobo(id){
+  if(!souCriador() || relendoLoja) return;
+  const l = robo.lojas.find(x=>x.id === id); if(!l || !robo.link) return;
+  relendoLoja = id; renderDetalheRobo(); toast(`Relendo ${l.loja}… pode levar até 1 minuto.`, 6000);
+  let ok = false;
+  try{
+    const j = await (await fetch(robo.link + (robo.link.includes('?') ? '&' : '?') + 'acao=reler&id=' + encodeURIComponent(id))).json();
+    if(j && j.erro) throw new Error(j.erro);
+    if(!j || !j.resumo) throw new Error('o robô ainda está na versão antiga (cole o novo e faça a Nova versão)');
+    resumosCache[id] = {resumo: j.resumo, em: Date.now()}; lsSet(RESUMOS_KEY, resumosCache); ok = true;
+  }catch(e){ toast('Não consegui reler: ' + (e.message || e), 7000); }
+  finally{ relendoLoja = ''; renderDetalheRobo(); }
+  if(ok){ toast(`${l.loja}: setores atualizados.`); if(roboLojaAberta === id) abrirMapaLoja(id); }
 }
 const SETORES_LISTA = {
   DROGARIA: ['Geladeira','Frente de caixa','Frente de loja','Drive Thru','Bomboniere','Cartelado','Medicamentos','Controlado','OTC','Balcão','Estoque','Perfumaria','Sabonete','Desodorante','Esmalte','Maquiagem',
@@ -8139,6 +8163,11 @@ function correcoesDaLoja(r){
   // correções de inventários anteriores da mesma loja (mesmas seções) valem de novo
   const num = String(r.id||'').split('_')[1] || '';
   const antes = ((robo.setoresLoja||{})[num]) || [];
+  // loja relida: os trechos podem ter mudado de posição. A correção à mão só vale se ainda for o mesmo pedaço da loja
+  if(r.relido && antes.length) Object.keys(c).forEach(k=>{
+    const b = r.mapa[k];
+    if(!b || !antes.some(x=>{ const ini = Math.max(x.i, b.i), fim = Math.min(x.f, b.f); return fim >= ini && (fim - ini + 1) >= 0.8 * (b.f - b.i + 1) && (x.s === c[k] || (x.i === b.i && x.f === b.f)); })) delete c[k];
+  });
   if(antes.length) r.mapa.forEach((b, k)=>{
     if(c[k] !== undefined) return;
     const igual = antes.find(x=>{ const ini = Math.max(x.i, b.i), fim = Math.min(x.f, b.f); return fim >= ini && (fim - ini + 1) >= 0.8 * (b.f - b.i + 1); });
@@ -12762,7 +12791,7 @@ if(robo.link) atualizarDoRobo(false);
 mostrarAvisoArquivo();
 iniciarNuvem();
 </script>
-<div id="versaoApp" style="text-align:center;font-size:11px;opacity:.55;margin:10px 0 96px">Versão do app: 28/12/2026 13:50</div>
+<div id="versaoApp" style="text-align:center;font-size:11px;opacity:.55;margin:10px 0 96px">Versão do app: 28/12/2026 15:00</div>
 <script>
 if('serviceWorker' in navigator && (location.protocol==='https:' || location.hostname==='localhost')){
   window.addEventListener('load', ()=>{ navigator.serviceWorker.register('./sw.js', {scope:'./'}).catch(()=>{}); });
