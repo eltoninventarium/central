@@ -8518,7 +8518,7 @@ function flexGen(nome, m, f, n){
   const c = cadastroPessoa(nome), g = String((c && c.p && c.p.genero) || (ehCoordenadorExato(nome) ? generoCoord(nome) : '') || '');
   return /^F/i.test(g) ? f : /^M/i.test(g) ? m : n;
 }
-// "Média dele nas últimas 3 lojas: 700 ip/h (hoje 35% abaixo)" — lojas anteriores do mesmo tipo (drogaria com drogaria)
+// "Média dele nas últimas 3 lojas: 700 ip/h (hoje 35% acima)"; se foi pior, não aparece — lojas anteriores do mesmo tipo (drogaria com drogaria)
 function comparacaoComEle(l, pRobo){
   if(!pRobo || !pRobo.ih) return '';
   const hoje = dataParaChave(l.data), seg = segDaLoja(l);
@@ -8528,7 +8528,8 @@ function comparacaoComEle(l, pRobo){
   if(!ant.length) return '';
   const media = Math.round(ant.reduce((t, x)=>t + x.p.ih, 0) / ant.length);
   const d = Math.round((pRobo.ih / media - 1) * 100);
-  const hojeTxt = Math.abs(d) < 5 ? 'hoje no mesmo ritmo' : `hoje ${Math.abs(d)}% ${d > 0 ? 'acima' : 'abaixo'}`;
+  if(d <= -5) return '';   // 29/12: o resumo vai para o próprio conferente; comparação negativa não entra
+  const hojeTxt = d < 5 ? 'hoje no mesmo ritmo' : `hoje ${d}% acima`;
   const dele = flexGen(pRobo.nome, 'dele', 'dela', 'dele(a)');
   return ant.length === 1 ? `Na loja anterior ${dele.replace(/^d/, '')} fez ${fmtN(media)} ip/h (${hojeTxt})` : `Média ${dele} nas últimas ${ant.length} lojas: ${fmtN(media)} ip/h (${hojeTxt})`;
 }
@@ -8559,7 +8560,7 @@ function setorQueMaisRendeu(l, r, pr){
     x.eq = om >= 20 ? Math.round(op / (om / 60)) : null; x.rel = x.eq ? x.ih / x.eq : null; x.nOutros = outros.length; });
   const comEq = meus.filter(x=>x.rel);
   const best = (comEq.length ? comEq.sort((a, b)=>b.rel - a.rel) : meus.slice().sort((a, b)=>b.ih - a.ih))[0];
-  return {s:best.s, ih:best.ih, eq:best.eq, txt:`Rendeu mais ${fraseSetor(best.s, 1)}: ${fmtN(best.ih)} ip/h${best.eq ? ` (equipe ${fmtN(best.eq)})` : ''}`};
+  return {s:best.s, ih:best.ih, eq:best.eq, txt:`Rendeu mais ${fraseSetor(best.s, 1)}: ${fmtN(best.ih)} ip/h${best.eq && best.eq <= best.ih ? ` (equipe ${fmtN(best.eq)})` : ''}`};   // ritmo da equipe só quando o dele é igual ou melhor
 }
 // 🌟 até 2 destaques positivos: melhor ritmo da loja · mais rápido no peça a peça / multiplicando · mais rápido num setor · melhor ritmo dele nas últimas lojas
 function destaquesResumo(l, r, pr, pRobo, pos, ps, rt, sr){
@@ -8610,6 +8611,16 @@ const temCabecalhoResumo = (l, t) => { const p = String(t || '').split('\n')[0];
 function comCabecalhoResumo(l, t){ return !t || temCabecalhoResumo(l, t) ? t : cabecalhoResumoConf(l) + '\n\n' + t; }
 // para o "Resumo da equipe": tira o cabeçalho da 1ª linha (ele já está no topo)
 function semCabecalhoResumo(l, t){ return t && temCabecalhoResumo(l, t) ? String(t).split('\n').slice(1).join('\n').replace(/^\s+/, '') : t; }
+// 29/12: o resumo vai para os próprios conferentes. A posição só aparece para os primeiros, para não desmotivar quem ficou no fim.
+// Exemplos do Elton: 15 pessoas → 5 primeiros; 20 → 8. Até 15 = um terço; de 16 a 19 sobe aos poucos; de 20 em diante = 40%.
+function posicoesNoResumo(n){ return n <= 15 ? Math.max(1, Math.round(n / 3)) : n < 20 ? Math.round(5 + 0.6 * (n - 15)) : Math.round(0.4 * n); }
+// texto que ele editou e salvou antes desta regra: tira a posição de quem não está entre os primeiros e as comparações negativas
+function limparTextoResumo(t){
+  const n = x => +String(x).replace(/\D/g, '');
+  return String(t || '').replace(/\n{0,2}^[ \t]*(\d+)º de (\d+) na loja[ \t]*$/gm, (m, a, b)=>+a > posicoesNoResumo(+b) ? '' : m)
+    .replace(/\n{0,2}^[ \t]*(?:Média d|Na loja anterior )[^\n]*\(hoje \d+% abaixo\)[ \t]*$/gm, '')
+    .replace(/^(Rendeu mais [^\n]*: ([\d.]+) ip\/h) \(equipe ([\d.]+)\)/gm, (m, ini, eu, eq)=>n(eq) > n(eu) ? ini : m);
+}
 function textoResumoConferente(l, r, pr, pRobo, semCab){
   const n = notaResumo(l.id, pRobo ? pRobo.nome : pr.nome);
   const nome = pRobo ? pRobo.nome : pr.nome;
@@ -8660,7 +8671,7 @@ function textoResumoConferente(l, r, pr, pRobo, semCab){
   if(pRobo){
     const ps = pessoasDaLojaRobo(l.id), pos = ps.indexOf(pRobo) + 1;
     linhas.push(`${fmtN(pRobo.pecas)} peças | ${fmtN(pRobo.ih)} ip/h`);
-    if(pos > 0 && ps.length > 1) linhas.push(`${pos}º de ${ps.length} na loja`);
+    if(pos > 0 && ps.length > 1 && pos <= posicoesNoResumo(ps.length)) linhas.push(`${pos}º de ${ps.length} na loja`);
     const cmp = comparacaoComEle(l, pRobo); if(cmp) linhas.push(cmp);
     const rt = ritmoDaPessoa(r, pr, pRobo);
     const partes = [rt && rt.peca && rt.peca.ih ? `peça a peça ${fmtN(rt.peca.ih)} ip/h` : '', rt && rt.mult && rt.mult.ih ? `multiplicando ${fmtN(rt.mult.ih)} ip/h` : ''].filter(Boolean);
@@ -8737,7 +8748,7 @@ async function abrirConferenteLoja(id, nome){
       const i = sts.findIndex(x=>x === ps.dataset.setor); const el = div.querySelector(`[data-aval-i="${i}"]`); if(!el) return;
       el.querySelector('[data-aval-corpo]').hidden = false; if(el.scrollIntoView) el.scrollIntoView({behavior:'smooth', block:'center'}); }; });
   };
-  const atualizarTexto = (forcar)=>{ if(nt.texto && !forcar) { ta.value = comCabecalhoResumo(l, nt.texto); return; } ta.value = textoResumoConferente(l, r || {pessoas:[], mapa:[]}, pr() || {nome, blocos:[]}, pRobo); };
+  const atualizarTexto = (forcar)=>{ if(nt.texto && !forcar) { ta.value = limparTextoResumo(comCabecalhoResumo(l, nt.texto)); return; } ta.value = textoResumoConferente(l, r || {pessoas:[], mapa:[]}, pr() || {nome, blocos:[]}, pRobo); };
   pintarObs(); atualizarTexto(); if(l.resumo !== 'PRONTO') pintarAval();
   // erros (lista que já existia)
   const lista = pRobo ? errosDaPessoa(id, pRobo.nome) : [];
@@ -8785,7 +8796,7 @@ function htmlResumoPessoa(r, p, tr){
     ${grandes.length < cam.length ? `<details class="caminho-todo"><summary class="hint">Caminho completo (${cam.length} trechos)</summary><div class="caminho">${cam.map(passo).join('')}</div></details>` : ''}`;
 }
 
-// resumo de todos (para mandar para a empresa) e mapa da loja (corrigir setor)
+// resumo de todos, na ordem do ranking (controle dele, não é divulgado) e mapa da loja (corrigir setor)
 async function abrirResumoEquipe(id){
   const l = robo.lojas.find(x=>x.id===id); if(!l) return;
   const box = abrirFolha(`Resumo da equipe · ${esc(l.loja)}`, `<p class="hint">${esc(l.data)} · os textos já levam o que você marcou em cada pessoa.</p>
@@ -8800,7 +8811,7 @@ async function abrirResumoEquipe(id){
   const ps = pessoasDaLojaRobo(id);
   ta.value = `*Resumo da equipe · ${l.loja}${l.num ? ' | ' + l.num : ''} · ${l.data}*\n\n` + ps.map(p=>{
     const nt = notaResumo(id, p.nome);
-    return nt.texto ? semCabecalhoResumo(l, nt.texto) : textoResumoConferente(l, r, pessoaDoResumo(r, p.nome) || {nome:p.nome, blocos:[]}, p, true);
+    return nt.texto ? limparTextoResumo(semCabecalhoResumo(l, nt.texto)) : textoResumoConferente(l, r, pessoaDoResumo(r, p.nome) || {nome:p.nome, blocos:[]}, p, true);
   }).join('\n\n\n');
 }
 async function abrirMapaLoja(id){
@@ -12791,7 +12802,7 @@ if(robo.link) atualizarDoRobo(false);
 mostrarAvisoArquivo();
 iniciarNuvem();
 </script>
-<div id="versaoApp" style="text-align:center;font-size:11px;opacity:.55;margin:10px 0 96px">Versão do app: 28/12/2026 15:00</div>
+<div id="versaoApp" style="text-align:center;font-size:11px;opacity:.55;margin:10px 0 96px">Versão do app: 29/12/2026 09:10</div>
 <script>
 if('serviceWorker' in navigator && (location.protocol==='https:' || location.hostname==='localhost')){
   window.addEventListener('load', ()=>{ navigator.serviceWorker.register('./sw.js', {scope:'./'}).catch(()=>{}); });
